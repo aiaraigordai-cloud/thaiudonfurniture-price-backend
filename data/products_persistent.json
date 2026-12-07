@@ -22544,5 +22544,289 @@
     },
     "created_at": "2026-11-13T01:22:31.609Z",
     "updated_at": "2026-11-13T03:22:57.032Z"
+  },
+  "prod_6fdc72a4-c2cf-4684-9762-3b3849336416": {
+    "id": "prod_6fdc72a4-c2cf-4684-9762-3b3849336416",
+    "sku": "TD-4593",
+    "name": "ตู้กับข้าว D.100 มีตะแกรง",
+    "description": "ตู้กับข้าว 6 ประตูบานเปิด โครงสร้างเหล็กเคลือบสีกันสนิท หุ้มด้วยอลูมิเนียมอบขาว ชั้นไม้เคลือบ OPP กันน้ำ มีตะแกรงระบายความชื้น มีลิ้นชักเก็บจาน",
+    "category_id": "cat_tuulo_food",
+    "category_name": "ตู้กับข้าวและตู้อาหาร",
+    "catalog_type": "tuulo",
+    "page_num": 999,
+    "size_text": "กว้าง 100 x สูง 180 x ลึก 40 ซม.",
+    "width": 100,
+    "height": 180,
+    "depth": 40,
+    "color": "ตามภาพ",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4593_1_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4593_1_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4593_2_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4593_3_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4593_4_1796618603649.jpg"
+    ],
+    "prices": {
+      "GENERAL_PRICE": 2850,
+      "SALE_PRICE": 3050,
+      "RETAIL_PRICE": 4900,
+      "VIP_PRICE": 2850
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_1f484093-5974-4825-a05a-dfe83717bafe": {
+    "id": "prod_1f484093-5974-4825-a05a-dfe83717bafe",
+    "sku": "TD-4153 02 (ใหม่)",
+    "name": "เคาน์เตอร์ท็อปหิน 120 ซม. 02 (ใหม่)",
+    "description": "เคาน์เตอร์ท็อปหินแกรนิตเกรด A 3 บานประตู ชั้นวางภายใน โครงสร้างเหล็กพ่นสีกันสนิท รูระบายความชื้น มีระแนงคว่ำจาน ทนน้ำได้ดีมาก หุ้มแผ่นอลูมิเนียม",
+    "category_id": "cat_tuulo_counter_gas",
+    "category_name": "เคาน์เตอร์ครัวและตู้วางเตาแก๊ส",
+    "catalog_type": "tuulo",
+    "page_num": 999,
+    "size_text": "กว้าง 120 x สูง 80 x ลึก 55 ซม.",
+    "width": 120,
+    "height": 80,
+    "depth": 55,
+    "color": "ตามภาพ",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4153_new_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4153_new_1796618603649.jpg"
+    ],
+    "prices": {
+      "GENERAL_PRICE": 4500,
+      "SALE_PRICE": 4500,
+      "RETAIL_PRICE": 5990,
+      "VIP_PRICE": 4500
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_3c6dcf4b-810d-4070-8dd8-f7eadc2c8610": {
+    "id": "prod_3c6dcf4b-810d-4070-8dd8-f7eadc2c8610",
+    "sku": "TD-4156 02 (ใหม่)",
+    "name": "เคาน์เตอร์ท็อปหิน 150 ซม. 02 (ใหม่)",
+    "description": "เคาน์เตอร์ท็อปหินแกรนิตเกรด A 4 บานประตู ชั้นวางภายใน โครงสร้างเหล็กพ่นสีกันสนิท รูระบายความชื้น มีระแนงคว่ำจาน ทนน้ำได้ดีมาก หุ้มแผ่นอลูมิเนียม",
+    "category_id": "cat_tuulo_counter_gas",
+    "category_name": "เคาน์เตอร์ครัวและตู้วางเตาแก๊ส",
+    "catalog_type": "tuulo",
+    "page_num": 999,
+    "size_text": "กว้าง 150 x สูง 110 x ลึก 55 ซม.",
+    "width": 150,
+    "height": 110,
+    "depth": 55,
+    "color": "ตามภาพ",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4156_new_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4156_new_1796618603649.jpg"
+    ],
+    "prices": {
+      "GENERAL_PRICE": 4900,
+      "SALE_PRICE": 4900,
+      "RETAIL_PRICE": 6900,
+      "VIP_PRICE": 4900
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_086c2cd9-4d1c-4373-a773-57bdb2065315": {
+    "id": "prod_086c2cd9-4d1c-4373-a773-57bdb2065315",
+    "sku": "TD-4157 02 (ใหม่)",
+    "name": "เคาน์เตอร์ท็อปหิน 180 ซม. 02 (ใหม่)",
+    "description": "เคาน์เตอร์ท็อปหินแกรนิตเกรด A 4 บานประตู ชั้นวางภายใน โครงสร้างเหล็กพ่นสีกันสนิท รูระบายความชื้น มีระแนงคว่ำจาน ทนน้ำได้ดีมาก หุ้มแผ่นอลูมิเนียม",
+    "category_id": "cat_tuulo_counter_gas",
+    "category_name": "เคาน์เตอร์ครัวและตู้วางเตาแก๊ส",
+    "catalog_type": "tuulo",
+    "page_num": 999,
+    "size_text": "กว้าง 180 x สูง 100 x ลึก 55 ซม.",
+    "width": 180,
+    "height": 100,
+    "depth": 55,
+    "color": "ตามภาพ",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4157_new_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4157_new_1796618603649.jpg"
+    ],
+    "prices": {
+      "GENERAL_PRICE": 5700,
+      "SALE_PRICE": 5700,
+      "RETAIL_PRICE": 7900,
+      "VIP_PRICE": 5700
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_5cfc23a8-140a-4abb-84e7-e19d7da4a3f8": {
+    "id": "prod_5cfc23a8-140a-4abb-84e7-e19d7da4a3f8",
+    "sku": "TD-4445 02 (ใหม่)",
+    "name": "ตู้เสื้อผ้า 4 ฟุต TWO TONE 02 (ใหม่)",
+    "description": "ตู้เสื้อผ้า 4 ฟุต TWO TONE มีให้เลือก 5 สี (เชอรี่-ครีมซาร่า, ฟอเรส-ครีมเรียบ, เมเบิ้ล-ขาว, เมเบิ้ล-เทาเรียบ, โอ๊คดำ-หินอ่อน)",
+    "category_id": "cat_wardrobe",
+    "category_name": "ตู้เสื้อผ้า & ตู้ทึบ",
+    "catalog_type": "knockdown",
+    "page_num": 999,
+    "size_text": "กว้าง 120 x สูง 190 x ลึก 50 ซม.",
+    "width": 120,
+    "height": 190,
+    "depth": 50,
+    "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_1_1796623643841.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_1_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_2_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_3_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_4_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_5_1796623643841.jpg"
+    ],
+    "prices": {
+      "VIP_PRICE": 2450,
+      "GENERAL_PRICE": 2500,
+      "SALE_PRICE": 2600,
+      "RETAIL_PRICE": 3900
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_11581f76-bf6e-48ac-a709-fa3e2db0da5e": {
+    "id": "prod_11581f76-bf6e-48ac-a709-fa3e2db0da5e",
+    "sku": "TD-4446 02 (ใหม่)",
+    "name": "โต๊ะแป้ง 80 TWO TONE 02 (ใหม่)",
+    "description": "โต๊ะแป้ง 80 TWO TONE (โต๊ะเครื่องแป้ง 80 TWO TONE) มีให้เลือก 5 สี (เชอรี่-ครีมซาร่า, ฟอเรส-ครีมเรียบ, เมเบิ้ล-ขาว, เมเบิ้ล-เทาเรียบ, โอ๊คดำ-หินอ่อน)",
+    "category_id": "cat_vanity",
+    "category_name": "โต๊ะเครื่องแป้ง",
+    "catalog_type": "knockdown",
+    "page_num": 999,
+    "size_text": "กว้าง 80 x สูง 170 x ลึก 40 ซม.",
+    "width": 80,
+    "height": 170,
+    "depth": 40,
+    "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_1_1796623643841.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_1_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_2_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_3_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_4_1796623643841.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4446_new_5_1796623643841.jpg"
+    ],
+    "prices": {
+      "VIP_PRICE": 1450,
+      "GENERAL_PRICE": 1500,
+      "SALE_PRICE": 1700,
+      "RETAIL_PRICE": 2900
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_5efdb9b8-ae9e-432d-83e0-87d411ba0a0e": {
+    "id": "prod_5efdb9b8-ae9e-432d-83e0-87d411ba0a0e",
+    "sku": "TD-4594",
+    "name": "เตียงนอน MD 6 ฟุต",
+    "description": "เตียงนอน MD ขนาด 6 ฟุต มีให้เลือก 5 สี (เชอรี่-ครีมซาร่า, ฟอเรส-ครีมเรียบ, เมเบิ้ล-ขาว, เมเบิ้ล-เทาเรียบ, โอ๊คดำ-หินอ่อน)",
+    "category_id": "cat_bedroom",
+    "category_name": "ชุดห้องนอน & เตียง",
+    "catalog_type": "knockdown",
+    "page_num": 999,
+    "size_text": "6 ฟุต",
+    "width": null,
+    "height": null,
+    "depth": null,
+    "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_1_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_1_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_2_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_3_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_4_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4594_5_1796618603649.jpg"
+    ],
+    "prices": {
+      "VIP_PRICE": 2750,
+      "GENERAL_PRICE": 2750,
+      "SALE_PRICE": 2750,
+      "RETAIL_PRICE": 3990
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_1a83b111-8b57-4f30-9a45-6afdf17ddfab": {
+    "id": "prod_1a83b111-8b57-4f30-9a45-6afdf17ddfab",
+    "sku": "TD-4595",
+    "name": "เตียงนอน MD 5 ฟุต",
+    "description": "เตียงนอน MD ขนาด 5 ฟุต มีให้เลือก 5 สี (เชอรี่-ครีมซาร่า, ฟอเรส-ครีมเรียบ, เมเบิ้ล-ขาว, เมเบิ้ล-เทาเรียบ, โอ๊คดำ-หินอ่อน)",
+    "category_id": "cat_bedroom",
+    "category_name": "ชุดห้องนอน & เตียง",
+    "catalog_type": "knockdown",
+    "page_num": 999,
+    "size_text": "5 ฟุต",
+    "width": null,
+    "height": null,
+    "depth": null,
+    "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_1_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_1_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_2_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_3_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_4_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4595_5_1796618603649.jpg"
+    ],
+    "prices": {
+      "VIP_PRICE": 2650,
+      "GENERAL_PRICE": 2650,
+      "SALE_PRICE": 2650,
+      "RETAIL_PRICE": 3890
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
+  },
+  "prod_c7f3924b-34f4-42be-ac34-d383bafee663": {
+    "id": "prod_c7f3924b-34f4-42be-ac34-d383bafee663",
+    "sku": "TD-4596",
+    "name": "เตียงนอน MD 3.5 ฟุต",
+    "description": "เตียงนอน MD ขนาด 3.5 ฟุต มีให้เลือก 5 สี (เชอรี่-ครีมซาร่า, ฟอเรส-ครีมเรียบ, เมเบิ้ล-ขาว, เมเบิ้ล-เทาเรียบ, โอ๊คดำ-หินอ่อน)",
+    "category_id": "cat_bedroom",
+    "category_name": "ชุดห้องนอน & เตียง",
+    "catalog_type": "knockdown",
+    "page_num": 999,
+    "size_text": "3.5 ฟุต",
+    "width": null,
+    "height": null,
+    "depth": null,
+    "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
+    "status": "Published",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_1_1796618603649.jpg",
+    "images": [
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_1_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_2_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_3_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_4_1796618603649.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4596_5_1796618603649.jpg"
+    ],
+    "prices": {
+      "VIP_PRICE": 1850,
+      "GENERAL_PRICE": 1850,
+      "SALE_PRICE": 1850,
+      "RETAIL_PRICE": 3190
+    },
+    "is_new": true,
+    "created_at": "2026-12-07T07:05:13.458Z",
+    "updated_at": "2026-12-07T07:05:13.458Z"
   }
 }

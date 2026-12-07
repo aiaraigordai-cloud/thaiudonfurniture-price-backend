@@ -451,11 +451,16 @@ export async function GET(request: Request, { params }: { params: { token: strin
     if (!sanitizedCustomerName) sanitizedCustomerName = 'แคตตาล็อกสินค้าทางการ';
 
     // Filter products by catalog filter if in full catalog mode (guarantees tuulo and knockdown isolation)
+    // Also ensure products without a price (price <= 0 or null) only appear in no-price catalogs
     const effectiveCatalogFilter = link.catalog_filter || link.catalog_id;
-    const finalDisplayProducts =
+    let finalDisplayProducts =
       link.sharing_mode === 'FULL_CATALOG' && effectiveCatalogFilter && effectiveCatalogFilter !== 'all'
         ? activeProducts.filter((p) => p.catalogType === effectiveCatalogFilter)
         : activeProducts;
+
+    if (link.sharing_mode === 'FULL_CATALOG' && !isNoPriceTier) {
+      finalDisplayProducts = finalDisplayProducts.filter((p) => p.price !== null && p.price !== undefined && Number(p.price) > 0);
+    }
 
     // Strategy 4: Data Trimming - Strip internal database IDs and unused heavy fields (guarantee unique id for cart/selection)
     const trimmedProducts = finalDisplayProducts.map((p) => {
