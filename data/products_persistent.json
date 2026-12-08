@@ -22679,13 +22679,13 @@
     "depth": 50,
     "color": "เชอรี่-ครีมซาร่า / ฟอเรส-ครีมเรียบ / เมเบิ้ล-ขาว / เมเบิ้ล-เทาเรียบ / โอ๊คดำ-หินอ่อน",
     "status": "Published",
-    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_1_1796623643841.jpg",
+    "primary_image_url": "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_1_1796699584244.jpg",
     "images": [
-      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_1_1796623643841.jpg",
-      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_2_1796623643841.jpg",
-      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_3_1796623643841.jpg",
-      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_4_1796623643841.jpg",
-      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_new_5_1796623643841.jpg"
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_1_1796699584244.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_2_1796699584244.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_3_1796699584244.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_4_1796699584244.jpg",
+      "https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/catalogs/primary/td-4445_v2_5_1796699584244.jpg"
     ],
     "prices": {
       "VIP_PRICE": 2450,
@@ -22695,7 +22695,7 @@
     },
     "is_new": true,
     "created_at": "2026-12-07T07:05:13.458Z",
-    "updated_at": "2026-12-07T07:05:13.458Z"
+    "updated_at": "2026-12-08T03:13:04.244Z"
   },
   "prod_11581f76-bf6e-48ac-a709-fa3e2db0da5e": {
     "id": "prod_11581f76-bf6e-48ac-a709-fa3e2db0da5e",
