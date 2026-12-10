@@ -670,42 +670,42 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans selection:bg-red-500 selection:text-white relative">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col font-sans selection:bg-red-500 selection:text-white relative overflow-x-hidden max-w-full">
       {/* TOAST NOTIFICATION */}
       {cartToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#161B40] text-white px-5 py-2.5 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-amber-400/50 animate-in fade-in slide-in-from-top-3 duration-200">
-          <Sparkles className="w-4 h-4 text-amber-400" />
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-[#161B40] text-white px-5 py-2.5 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 border border-amber-400/50 animate-in fade-in slide-in-from-top-3 duration-200 max-w-[calc(100vw-24px)]">
+          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{cartToast}</span>
         </div>
       )}
 
       {/* 1. TOP ANNOUNCEMENT BAR */}
-      <div className="bg-[#DE1B23] text-white py-1.5 px-4 text-center text-xs font-semibold tracking-wide flex items-center justify-center gap-2 shadow-xs">
+      <div className="bg-[#DE1B23] text-white py-1.5 px-3 sm:px-4 text-center text-[11px] sm:text-xs font-semibold tracking-wide flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs">
         <Sparkles className="w-3.5 h-3.5 text-amber-200 shrink-0" />
-        <span>แคตตาล็อกสินค้าทางการ ไทยอุดรเฟอร์นิเจอร์ — อัปเดตราคาล่าสุดตรงจากระบบโรงงาน (Live Pricing)</span>
+        <span className="leading-snug">แคตตาล็อกสินค้าทางการ ไทยอุดรเฟอร์นิเจอร์ — อัปเดตราคาล่าสุดตรงจากระบบโรงงาน (Live Pricing)</span>
       </div>
 
       {/* 2. OFFICIAL STORE HEADER */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-y-2 gap-x-2">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <img
               src="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/assets/images/logo-red.png"
               alt="ไทยอุดรเฟอร์นิเจอร์"
-              className="w-12 h-12 object-contain rounded-full shadow-sm p-0.5 bg-white border border-slate-200"
+              className="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-full shadow-sm p-0.5 bg-white border border-slate-200 shrink-0"
               loading="eager"
               decoding="async"
             />
-            <div>
-              <div className="text-base sm:text-lg font-extrabold text-[#161B40] tracking-tight leading-tight flex items-center gap-2">
-                <span>ไทยอุดรเฟอร์นิเจอร์</span>
-                <span className="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-bold">
+            <div className="min-w-0">
+              <div className="text-sm sm:text-lg font-extrabold text-[#161B40] tracking-tight leading-tight flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <span className="truncate">ไทยอุดรเฟอร์นิเจอร์</span>
+                <span className="text-[10px] bg-red-600 text-white px-2 py-0.5 rounded-full font-bold shrink-0">
                   Official
                 </span>
               </div>
-              <div className="text-xs text-slate-500 font-medium mt-0.5">
+              <div className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 truncate">
                 {sharedCustomerName ? (
-                  <span className="inline-flex items-center gap-1.5 text-sm sm:text-base font-black text-[#161B40] bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-lg">
+                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-base font-black text-[#161B40] bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-lg">
                     👤 ลูกค้า: คุณ{sharedCustomerName}
                   </span>
                 ) : (
@@ -716,18 +716,18 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
           </div>
 
           {/* Header Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
             {/* Social Channels Header Toggle */}
             <button
               onClick={() => setShowSocialChannels(!showSocialChannels)}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border shadow-2xs cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 border shadow-2xs cursor-pointer shrink-0 ${
                 showSocialChannels
                   ? 'bg-red-50 text-red-700 border-red-300 ring-2 ring-red-200'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
               }`}
               title="ช่องทางอื่นๆและติดตามผลงาน"
             >
-              <Share2 className="w-4 h-4 text-red-600" />
+              <Share2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-600 shrink-0" />
               <span className="hidden lg:inline">ช่องทางอื่นๆและติดตามผลงาน</span>
               <span className="lg:hidden">ช่องทางอื่น</span>
               <ChevronDown
@@ -737,37 +737,37 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
               />
             </button>
 
-            {/* Guide Help Button */}
-            <button
-              onClick={() => setShowCartGuide(true)}
-              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-200"
-              title="ดูวิธีใช้งานและสั่งซื้อ"
-            >
-              <HelpCircle className="w-4 h-4 text-blue-600" />
-              <span className="hidden sm:inline">วิธีสั่งซื้อ</span>
-            </button>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Guide Help Button */}
+              <button
+                onClick={() => setShowCartGuide(true)}
+                className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 shrink-0"
+                title="ดูวิธีใช้งานและสั่งซื้อ"
+              >
+                <HelpCircle className="w-4 h-4 text-blue-600 shrink-0" />
+                <span className="hidden sm:inline">วิธีสั่งซื้อ</span>
+              </button>
 
-            {/* Cart Button in Header */}
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative px-3.5 py-2 rounded-xl bg-[#161B40] hover:bg-[#202758] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
-              title="ดูตะกร้าสินค้า"
-            >
-              <ShoppingCart className="w-4 h-4 text-amber-300" />
-              <span className="hidden sm:inline">ตะกร้า</span>
-              {cart.length > 0 && (
-                <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center">
-                  {cart.length}
-                </span>
-              )}
-            </button>
+              {/* Cart Button in Header */}
+              <button
+                onClick={() => setIsCartOpen(true)}
+                className="relative px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#161B40] hover:bg-[#202758] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0"
+                title="ดูตะกร้าสินค้า"
+              >
+                <ShoppingCart className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="hidden sm:inline">ตะกร้า</span>
+                {cart.length > 0 && (
+                  <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center">
+                    {cart.length}
+                  </span>
+                )}
+              </button>
 
-            {/* Direct Line Contact & QR Code */}
-            <div className="flex items-center gap-1.5">
+              {/* Direct Line Contact & QR Code */}
               <button
                 type="button"
                 onClick={() => setIsQrModalOpen(true)}
-                className="px-2.5 sm:px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#161B40] border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                className="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white hover:bg-slate-100 text-[#161B40] border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 shadow-2xs cursor-pointer shrink-0"
                 title={`เปิด QR Code LINE ฝ่ายขาย (${activeSalesRep.lineId})`}
               >
                 <QrCode className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -778,7 +778,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                 href={activeSalesRep.lineUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3 sm:px-3.5 py-2 rounded-xl bg-[#06C755] hover:bg-[#05b54c] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm"
+                className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#06C755] hover:bg-[#05b54c] text-white text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 shadow-sm shrink-0"
                 title={`สอบถามฝ่ายขาย LINE: ${activeSalesRep.lineId}`}
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
@@ -2183,7 +2183,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
       {/* 7. PREVIEW แนะนำฟังก์ชั่น เลือกสินค้าใส่ตะกร้า (WELCOME PREVIEW GUIDE MODAL) */}
       {showCartGuide && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-300 relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-3xl max-w-[calc(100vw-24px)] sm:max-w-lg w-full overflow-hidden shadow-2xl border border-slate-300 relative animate-in fade-in zoom-in-95 duration-200">
             {/* Guide Header with X Button */}
             <div className="px-6 py-4 bg-gradient-to-r from-[#161B40] to-[#202758] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
