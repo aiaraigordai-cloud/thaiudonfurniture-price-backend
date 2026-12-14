@@ -88,6 +88,13 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
   // PREVIEW GUIDE MODAL: Shown every visit on initial page load as requested (except when viewing a shared cart link)
   const [showCartGuide, setShowCartGuide] = useState(true);
 
+  // HYBRID DOWNLOAD FALLBACK MODAL (for LINE In-App Browser & iOS fallback)
+  const [downloadFallbackModal, setDownloadFallbackModal] = useState<{
+    title: string;
+    isLineBrowser: boolean;
+    items: Array<{ url: string; inlineProxyUrl: string; attachmentProxyUrl: string; filename: string }>;
+  } | null>(null);
+
   // BANDWIDTH OPTIMIZATION: Pagination / Incremental loading (24 items per batch)
   const PAGE_SIZE = 24;
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
@@ -364,30 +371,120 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     }
   };
 
-  // Helper to trigger file download with original full-resolution filename & extension
+  // Build same-origin download proxy URL (prevents R2 CORS issues & sets proper Content-Disposition)
+  const buildProxyDownloadUrl = (url: string, filename: string, inline = false) => {
+    const params = new URLSearchParams({ url, filename });
+    if (inline) params.set('inline', '1');
+    return `/api/download-image?${params.toString()}`;
+  };
+
+  // Build external browser URL for LINE In-App Browser breakout (?openExternalBrowser=1)
+  const getExternalBrowserUrl = () => {
+    if (typeof window === 'undefined') return '';
+    const u = new URL(window.location.href);
+    u.searchParams.set('openExternalBrowser', '1');
+    return u.toString();
+  };
+
+  // Trigger a single same-origin attachment download
+  const triggerAttachmentDownload = (proxyUrl: string, filename: string) => {
+    const a = document.createElement('a');
+    a.href = proxyUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  // Hybrid Smart Download: supports Desktop, Android, iOS Safari (Share Sheet), and LINE In-App Browser
+  const downloadImages = async (
+    rawItems: Array<{ url: string; filename?: string }>,
+    title = 'บันทึกรูปภาพสินค้า'
+  ) => {
+    const validItems = rawItems
+      .filter((item) => item && item.url)
+      .map((item, idx) => {
+        const fallbackName = item.url.split('/').pop()?.split('?')[0] || `furniture-image-${idx + 1}.jpg`;
+        const filename = item.filename || fallbackName;
+        return {
+          url: item.url,
+          filename,
+          inlineProxyUrl: buildProxyDownloadUrl(item.url, filename, true),
+          attachmentProxyUrl: buildProxyDownloadUrl(item.url, filename, false),
+        };
+      });
+
+    if (validItems.length === 0) return;
+
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const isLineInApp = /\bLine\//i.test(ua);
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+
+    // 1. Inside LINE In-App Browser: LINE WebView blocks blob:/multi-file downloads (especially on iOS).
+    // Show save-image sheet (long-press to save directly + 1-tap open in Safari/Chrome).
+    if (isLineInApp) {
+      setDownloadFallbackModal({
+        title,
+        isLineBrowser: true,
+        items: validItems,
+      });
+      return;
+    }
+
+    // 2. iOS Safari & Android Chrome: Use Web Share API with File[] so users can tap "Save Image(s)" directly to Photos/Gallery
+    if ((isIOS || isAndroid) && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        setCartToast('กำลังเตรียมรูปภาพ...');
+        const files: File[] = [];
+        for (const item of validItems) {
+          const res = await fetch(item.inlineProxyUrl);
+          if (!res.ok) throw new Error('Fetch failed');
+          const blob = await res.blob();
+          const mime = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+          files.push(new File([blob], item.filename, { type: mime }));
+        }
+        setCartToast(null);
+
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
+          await navigator.share({ files, title });
+          return;
+        }
+      } catch (err: any) {
+        setCartToast(null);
+        // User explicitly cancelled the native share sheet
+        if (err && err.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    // 3. iOS fallback when Web Share is unavailable: show long-press save sheet
+    if (isIOS) {
+      setDownloadFallbackModal({
+        title,
+        isLineBrowser: false,
+        items: validItems,
+      });
+      return;
+    }
+
+    // 4. Desktop & Android standard browser fallback: same-origin attachment download
+    for (let i = 0; i < validItems.length; i++) {
+      const item = validItems[i];
+      triggerAttachmentDownload(item.attachmentProxyUrl, item.filename);
+      if (i < validItems.length - 1) {
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+  };
+
+  // Single-file convenience wrapper
   const downloadFile = async (url: string, filename?: string) => {
     if (!url) return;
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Fetch failed');
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = filename || url.split('/').pop() || 'furniture-image.jpg';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-    } catch {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename || url.split('/').pop() || 'furniture-image.jpg';
-      a.target = '_blank';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
+    await downloadImages([{ url, filename }], filename || 'บันทึกรูปภาพสินค้า');
   };
 
   // Active Sales Rep Contact Resolution
@@ -1466,9 +1563,18 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                           {/* Action Nav Links */}
                           <div className="pt-2 border-t border-slate-100 space-y-2">
                             <div className="flex items-center gap-2">
-                              {/* Download Graphic Button — ALWAYS downloads full-res original JPG */}
+                              {/* Download Graphic Button — ALWAYS downloads full-res original JPG (supports all colors/images) */}
                               <button
-                                onClick={() => downloadFile(fullImg, prod.graphicFilename)}
+                                onClick={() => {
+                                  const imgs = prod.images && prod.images.length > 0 ? prod.images : fullImg ? [fullImg] : [];
+                                  const items = imgs.map((imgUrl: string, i: number) => ({
+                                    url: imgUrl,
+                                    filename: imgs.length === 1 && prod.graphicFilename
+                                      ? prod.graphicFilename
+                                      : `${prod.sku}_${i + 1}.jpg`,
+                                  }));
+                                  downloadImages(items, `${prod.sku} ${prod.name}`);
+                                }}
                                 className="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition flex items-center justify-center gap-1"
                                 title="ดาวน์โหลดภาพกราฟิกไฟล์เดิม (ความละเอียดสูง)"
                               >
@@ -2398,6 +2504,93 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>เปิดดูรูปภาพ QR Code เต็มจอ</span>
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 9. HYBRID DOWNLOAD SAVE SHEET (LINE IN-APP BROWSER / iOS FALLBACK) */}
+      {downloadFallbackModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          onClick={() => setDownloadFallbackModal(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-[calc(100vw-24px)] sm:max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 relative my-auto max-h-[90vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 bg-[#161B40] text-white flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-sm sm:text-base text-white truncate">
+                  บันทึกรูปภาพ ({downloadFallbackModal.items.length} รูป)
+                </h3>
+                <p className="text-[11px] text-amber-300 truncate">{downloadFallbackModal.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDownloadFallbackModal(null)}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition shrink-0"
+                title="ปิดหน้าต่าง"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-3">
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+                <p className="font-bold">
+                  {downloadFallbackModal.isLineBrowser
+                    ? '📱 ท่านกำลังเปิดผ่านแอป LINE (ระบบจำกัดการดาวน์โหลดอัตโนมัติ)'
+                    : '📱 วิธีบันทึกรูปภาพลงเครื่อง iPhone / iPad'}
+                </p>
+                <p className="text-[11px] leading-relaxed text-amber-900">
+                  <strong>วิธีที่ 1:</strong> แตะค้างที่รูปภาพด้านล่าง แล้วเลือก <strong>&ldquo;บันทึกรูปภาพ&rdquo; (Save Image)</strong> เพื่อเก็บลงอัลบั้มได้ทันที
+                </p>
+                {downloadFallbackModal.isLineBrowser && (
+                  <p className="text-[11px] leading-relaxed text-amber-900">
+                    <strong>วิธีที่ 2:</strong> กดปุ่มด้านล่างเพื่อเปิดหน้านี้ใน Safari / Chrome (จะรองรับการบันทึกทุกรูปพร้อมกัน)
+                  </p>
+                )}
+              </div>
+
+              {downloadFallbackModal.isLineBrowser && (
+                <a
+                  href={getExternalBrowserUrl()}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-2.5 px-4 bg-[#06C755] hover:bg-[#05b54c] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-xs"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>เปิดใน Safari / Chrome เพื่อดาวน์โหลดอัตโนมัติ</span>
+                </a>
+              )}
+
+              <div className="grid grid-cols-1 gap-3">
+                {downloadFallbackModal.items.map((item, idx) => (
+                  <div
+                    key={item.inlineProxyUrl + idx}
+                    className="rounded-2xl border border-slate-200 bg-slate-50 p-2.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 px-1">
+                      <span className="font-bold">รูปที่ {idx + 1} / {downloadFallbackModal.items.length}</span>
+                      <span className="text-[10px] text-slate-400">แตะค้างที่รูปเพื่อบันทึก</span>
+                    </div>
+                    <img
+                      src={item.inlineProxyUrl}
+                      alt={item.filename}
+                      className="w-full max-h-[360px] object-contain rounded-xl bg-white border border-slate-200"
+                    />
+                    <a
+                      href={item.attachmentProxyUrl}
+                      download={item.filename}
+                      className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Download className="w-3.5 h-3.5 text-red-600" />
+                      <span>ลองดาวน์โหลดไฟล์รูปที่ {idx + 1}</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
