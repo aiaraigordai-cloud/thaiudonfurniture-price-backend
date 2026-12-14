@@ -61,6 +61,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
   const [isPriceRangeExpanded, setIsPriceRangeExpanded] = useState<boolean>(false);
   const [onlyNew24h, setOnlyNew24h] = useState<boolean>(false);
   const [showSocialChannels, setShowSocialChannels] = useState<boolean>(false);
+  const [showDownloadGuide, setShowDownloadGuide] = useState<boolean>(false);
   const [selectedProductModal, setSelectedProductModal] = useState<any | null>(null);
   const [modalActiveTab, setModalActiveTab] = useState<'graphic' | 'ref'>('graphic');
   const [modalMainImgIdx, setModalMainImgIdx] = useState<number>(0);
@@ -371,9 +372,9 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     }
   };
 
-  // Build same-origin download proxy URL (prevents R2 CORS issues & sets proper Content-Disposition)
+  // Build same-origin download proxy URL (prevents R2 CORS issues, sets Content-Disposition, and busts stale CDN/browser cache)
   const buildProxyDownloadUrl = (url: string, filename: string, inline = false) => {
-    const params = new URLSearchParams({ url, filename });
+    const params = new URLSearchParams({ url, filename, _cb: String(Date.now()) });
     if (inline) params.set('inline', '1');
     return `/api/download-image?${params.toString()}`;
   };
@@ -756,6 +757,8 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     if (currentModalIndex > 0) {
       setSelectedProductModal(filtered[currentModalIndex - 1]);
       setModalActiveTab('graphic');
+      setModalMainImgIdx(0);
+      setModalRefImgIdx(0);
     }
   };
 
@@ -763,6 +766,8 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     if (currentModalIndex < filtered.length - 1) {
       setSelectedProductModal(filtered[currentModalIndex + 1]);
       setModalActiveTab('graphic');
+      setModalMainImgIdx(0);
+      setModalRefImgIdx(0);
     }
   };
 
@@ -1453,6 +1458,60 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
               </div>
             </div>
 
+            {/* Collapsible Image Download Guide (iOS / Android) */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowDownloadGuide(!showDownloadGuide)}
+                className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-6 h-6 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center shrink-0">
+                    <Download className="w-3.5 h-3.5 text-red-600" />
+                  </span>
+                  <span className="text-xs font-bold text-[#161B40] truncate">
+                    วิธีบันทึกรูปภาพ (iOS / Android)
+                  </span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold shrink-0">
+                    แนะนำ
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 shrink-0">
+                  <span>{showDownloadGuide ? 'ซ่อน' : 'ดูวิธี'}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${
+                      showDownloadGuide ? 'rotate-180 text-red-600' : 'text-slate-400'
+                    }`}
+                  />
+                </div>
+              </button>
+
+              {showDownloadGuide && (
+                <div className="px-4 pb-3.5 pt-1 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div className="font-bold text-[#161B40] text-xs">📱 iPhone / iPad (iOS)</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      1. กดปุ่ม <strong>&ldquo;ดาวน์โหลดภาพ&rdquo;</strong> ที่สินค้า<br />
+                      2. เลือก <strong>&ldquo;บันทึกรูปภาพ&rdquo;</strong> ลงอัลบั้ม
+                    </p>
+                    <p className="text-[10px] text-amber-700 font-medium">
+                      * เปิดใน LINE: แตะค้างที่รูป ➔ บันทึกรูปภาพ (หรือกดเปิดใน Safari)
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div className="font-bold text-[#161B40] text-xs">🤖 มือถือ Android</div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      1. กดปุ่ม <strong>&ldquo;ดาวน์โหลดภาพ&rdquo;</strong> ระบบจะบันทึกไฟล์ให้ทันที (หรือแตะค้างที่รูปใน Chrome ➔ ดาวน์โหลดรูปภาพ)
+                    </p>
+                    <p className="text-[10px] text-amber-700 font-medium">
+                      * เปิดใน LINE: กดปุ่ม &ldquo;เปิดใน Chrome&rdquo; หรือกดปุ่มดาวน์โหลดไฟล์รายรูป (LINE Android ไม่รองรับการแตะค้าง)
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Product Grid */}
             {filtered.length === 0 ? (
               <div className="py-20 text-center text-slate-500 space-y-2 bg-white rounded-3xl border border-slate-200">
@@ -1491,7 +1550,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                       >
                         {/* Image Click to Modal */}
                         <div
-                          onClick={() => { setSelectedProductModal(prod); setModalActiveTab('graphic'); }}
+                          onClick={() => { setSelectedProductModal(prod); setModalActiveTab('graphic'); setModalMainImgIdx(0); setModalRefImgIdx(0); }}
                           className="relative aspect-square bg-slate-50 overflow-hidden cursor-pointer flex items-center justify-center"
                         >
                           {displayImg ? (
@@ -1506,7 +1565,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                             <Package className="w-16 h-16 text-slate-300" />
                           )}
 
-                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 pointer-events-none">
                             <span className="px-3 py-1.5 rounded-full bg-white/95 text-slate-800 text-xs font-bold shadow-md flex items-center gap-1">
                               <Eye className="w-3.5 h-3.5 text-red-600" />
                               ดูภาพขยาย
@@ -1514,7 +1573,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                           </div>
 
                           {prod.category_name && (
-                            <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#161B40]/90 text-white text-[10px] font-semibold backdrop-blur-xs flex items-center gap-1">
+                            <div className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#161B40]/90 text-white text-[10px] font-semibold backdrop-blur-xs flex items-center gap-1 pointer-events-none">
                               {checkIsNewProduct24h(prod) && <span className="text-amber-300">✨</span>}
                               <span>{prod.category_name}</span>
                             </div>
@@ -1536,7 +1595,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                               {prod.sku}
                             </div>
                             <h2
-                              onClick={() => { setSelectedProductModal(prod); setModalActiveTab('graphic'); }}
+                              onClick={() => { setSelectedProductModal(prod); setModalActiveTab('graphic'); setModalMainImgIdx(0); setModalRefImgIdx(0); }}
                               className="font-bold text-sm text-[#161B40] mt-0.5 line-clamp-2 hover:text-red-600 transition cursor-pointer"
                             >
                               {prod.name}
@@ -2544,13 +2603,11 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                     : '📱 วิธีบันทึกรูปภาพลงเครื่อง iPhone / iPad'}
                 </p>
                 <p className="text-[11px] leading-relaxed text-amber-900">
-                  <strong>วิธีที่ 1:</strong> แตะค้างที่รูปภาพด้านล่าง แล้วเลือก <strong>&ldquo;บันทึกรูปภาพ&rdquo; (Save Image)</strong> เพื่อเก็บลงอัลบั้มได้ทันที
+                  <strong>สำหรับ iPhone (iOS):</strong> แตะค้างที่รูปภาพด้านล่าง แล้วเลือก <strong>&ldquo;บันทึกรูปภาพ&rdquo; (Save Image)</strong>
                 </p>
-                {downloadFallbackModal.isLineBrowser && (
-                  <p className="text-[11px] leading-relaxed text-amber-900">
-                    <strong>วิธีที่ 2:</strong> กดปุ่มด้านล่างเพื่อเปิดหน้านี้ใน Safari / Chrome (จะรองรับการบันทึกทุกรูปพร้อมกัน)
-                  </p>
-                )}
+                <p className="text-[11px] leading-relaxed text-amber-900">
+                  <strong>สำหรับ Android:</strong> กดปุ่ม <strong>&ldquo;ดาวน์โหลดไฟล์รูป&rdquo;</strong> ใต้ภาพ หรือกดปุ่มสีเขียวด้านล่างเพื่อเปิดใน <strong>Chrome</strong> (LINE Android ไม่รองรับการแตะค้างที่รูป)
+                </p>
               </div>
 
               {downloadFallbackModal.isLineBrowser && (
