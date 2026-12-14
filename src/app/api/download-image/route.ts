@@ -56,7 +56,9 @@ export async function GET(request: Request) {
       headers: {
         'Content-Type': contentType,
         'Content-Disposition': `${inlineMode ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(filename)}`,
-        'Cache-Control': 'public, max-age=86400',
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+        'CDN-Cache-Control': 'no-store',
+        'Netlify-CDN-Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
       },
     });
