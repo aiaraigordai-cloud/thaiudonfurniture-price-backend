@@ -369,7 +369,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
               deletedIndices.delete(i);
             }
 
-            if (sp.category_id && catMap[sp.category_id] && (spTime >= ovTime || isRecentSupa || !prod.category_name)) {
+            if (sp.category_id && catMap[sp.category_id] && (spTime >= ovTime || (isRecentSupa && ovTime === 0) || !prod.category_name)) {
               prod.category_name = catMap[sp.category_id].name;
               prod.category_slug = catMap[sp.category_id].slug;
             }

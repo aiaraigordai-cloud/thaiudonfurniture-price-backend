@@ -80,7 +80,11 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
 
   // SHARED CART VIEW MODE: Displays ONLY the customer's selected products when opened from a shared cart link
   const [isSharedCartView, setIsSharedCartView] = useState(false);
-  const [sharedCartSkus, setSharedCartSkus] = useState<string[]>([]);
+  const [sharedCartItems, setSharedCartItems] = useState<Array<{ key: string; qty: number; color?: string }>>([]);
+
+  // COLOR & QUANTITY SELECTION STATES
+  const [selectedColorByProduct, setSelectedColorByProduct] = useState<Record<string, number>>({});
+  const [cardQtyByProduct, setCardQtyByProduct] = useState<Record<string, number>>({});
 
   // SALES REP & QR CODE STATES
   const [salesRepParam, setSalesRepParam] = useState<string>('');
@@ -228,9 +232,22 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
         }
 
         if (cartParam) {
-          const ids = cartParam.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-          if (ids.length > 0) {
-            setSharedCartSkus(ids);
+          const parsed = cartParam
+            .split(',')
+            .map((entry) => {
+              const trimmed = entry.trim();
+              if (!trimmed) return null;
+              const [skuAndQty, colorPart] = trimmed.split('|');
+              const [rawId, rawQty] = (skuAndQty || '').split('*');
+              const key = (rawId || '').trim().toLowerCase();
+              if (!key) return null;
+              const qty = Math.max(1, parseInt(rawQty || '1', 10) || 1);
+              const color = colorPart ? decodeURIComponent(colorPart).trim() : undefined;
+              return { key, qty, color };
+            })
+            .filter(Boolean) as Array<{ key: string; qty: number; color?: string }>;
+          if (parsed.length > 0) {
+            setSharedCartItems(parsed);
             setIsSharedCartView(true);
             setShowCartGuide(false); // Don't block sales rep with welcome guide
           }
@@ -241,7 +258,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     }
   }, []);
 
-  // Load Cart & Customer Name from sessionStorage if not in shared cart mode
+  // Load Customer Name only (do NOT restore old cart from storage so new selections never mix with old sets)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -249,35 +266,13 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
         if (savedName && !sharedCustomerName) {
           setCustomerNameInput(savedName);
         }
-
-        if (sharedCartSkus.length === 0) {
-          const savedCart = sessionStorage.getItem(`thaiudon_cart_${params.token}`);
-          if (savedCart) {
-            setCart(JSON.parse(savedCart));
-          }
-        }
+        // Clear any legacy stored cart so opening the link always starts clean
+        sessionStorage.removeItem(`thaiudon_cart_${params.token}`);
       } catch (e) {
-        console.error('Failed to load cart/name from storage', e);
+        console.error('Failed to initialize storage', e);
       }
     }
-  }, [params.token, sharedCartSkus.length, sharedCustomerName]);
-
-  // Populate Cart from catalogData when sharedCartSkus is present
-  useEffect(() => {
-    if (catalogData?.products && sharedCartSkus.length > 0) {
-      const matched = catalogData.products.filter(
-        (p: any) =>
-          sharedCartSkus.includes(String(p.sku || '').toLowerCase()) ||
-          sharedCartSkus.includes(String(p.id || '').toLowerCase())
-      );
-      if (matched.length > 0) {
-        setCart(matched);
-        try {
-          sessionStorage.setItem(`thaiudon_cart_${params.token}`, JSON.stringify(matched));
-        } catch {}
-      }
-    }
-  }, [catalogData, sharedCartSkus, params.token]);
+  }, [params.token, sharedCustomerName]);
 
   // Sync open product modal's price if catalogData updates in background
   useEffect(() => {
@@ -311,11 +306,6 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
 
   const saveCart = (newCart: any[]) => {
     setCart(newCart);
-    if (typeof window !== 'undefined') {
-      try {
-        sessionStorage.setItem(`thaiudon_cart_${params.token}`, JSON.stringify(newCart));
-      } catch (e) {}
-    }
   };
 
   const getProductKey = (p: any): string => {
@@ -323,42 +313,89 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
     return String(p.id || p.sku || '').trim();
   };
 
-  const isInCart = (productOrId: any): boolean => {
-    if (!productOrId) return false;
-    const targetKey = typeof productOrId === 'string'
-      ? productOrId.trim()
-      : getProductKey(productOrId);
-    if (!targetKey) return false;
+  // Extract selectable color options for products with multiple colors or multiple graphic images
+  const getProductColorOptions = (prod: any): Array<{ label: string; image: string | null }> => {
+    if (!prod) return [];
+    const imgs: string[] = Array.isArray(prod.images) ? prod.images.filter(Boolean) : [];
+    const rawColor = String(prod.color || '').trim();
+    const isGenericColor = !rawColor || rawColor === 'ตามภาพ' || rawColor === 'สีตามภาพ';
+    const parsedColors = !isGenericColor
+      ? rawColor.split(/[\/,]/).map((c) => c.trim()).filter(Boolean)
+      : [];
 
-    return cart.some((item) => {
-      const itemKey = getProductKey(item);
-      return (itemKey && itemKey === targetKey) || (item.sku && targetKey === item.sku);
-    });
+    if (imgs.length > 1) {
+      return imgs.map((imgUrl, idx) => ({
+        label: parsedColors[idx] || `สีที่ ${idx + 1}`,
+        image: imgUrl,
+      }));
+    }
+    if (parsedColors.length > 1) {
+      return parsedColors.map((label) => ({
+        label,
+        image: imgs[0] || prod.refImageUrl || null,
+      }));
+    }
+    return [];
   };
 
-  const toggleCart = (product: any) => {
-    const key = getProductKey(product);
-    if (!key) return;
+  const getCartItemKey = (product: any, selectedColor?: string): string => {
+    const baseKey = getProductKey(product);
+    return selectedColor ? `${baseKey}::${selectedColor}` : baseKey;
+  };
 
-    if (isInCart(product)) {
-      const updated = cart.filter((item) => {
-        const itemKey = getProductKey(item);
-        return itemKey !== key && item.sku !== product.sku;
-      });
+  const isInCart = (productOrKey: any, selectedColor?: string): boolean => {
+    if (!productOrKey) return false;
+    if (typeof productOrKey === 'string') {
+      const target = productOrKey.trim();
+      return cart.some((item) => item.cartItemKey === target || getProductKey(item) === target || item.sku === target);
+    }
+    const targetCartKey = getCartItemKey(productOrKey, selectedColor);
+    return cart.some((item) => (item.cartItemKey || getProductKey(item)) === targetCartKey);
+  };
+
+  const addOrToggleCart = (product: any, qty = 1, selectedColor?: string, selectedImage?: string) => {
+    const baseKey = getProductKey(product);
+    if (!baseKey) return;
+    const cartItemKey = getCartItemKey(product, selectedColor);
+    const safeQty = Math.max(1, Number(qty) || 1);
+
+    const existing = cart.find((item) => (item.cartItemKey || getProductKey(item)) === cartItemKey);
+    if (existing) {
+      const updated = cart.filter((item) => (item.cartItemKey || getProductKey(item)) !== cartItemKey);
       saveCart(updated);
-      showToast(`นำ "${product.sku || product.name}" ออกจากตะกร้าแล้ว`);
+      showToast(`นำ "${product.sku || product.name}${selectedColor ? ` (${selectedColor})` : ''}" ออกจากตะกร้าแล้ว`);
     } else {
-      const updated = [...cart, product];
-      saveCart(updated);
-      showToast(`เพิ่ม "${product.sku || product.name}" ลงในตะกร้าแล้ว 🛒`);
+      const newItem = {
+        ...product,
+        cartItemKey,
+        quantity: safeQty,
+        selectedColor: selectedColor || undefined,
+        selectedImage: selectedImage || product.images?.[0] || product.refImageUrl || undefined,
+      };
+      saveCart([...cart, newItem]);
+      showToast(`เพิ่ม "${product.sku || product.name}${selectedColor ? ` (${selectedColor})` : ''}" x${safeQty} ลงในตะกร้าแล้ว 🛒`);
     }
   };
 
-  const removeFromCart = (productOrId: any) => {
-    const key = typeof productOrId === 'string' ? productOrId.trim() : getProductKey(productOrId);
+  const updateCartItemQuantity = (cartItemKey: string, delta: number) => {
+    const updated = cart
+      .map((item) => {
+        const key = item.cartItemKey || getProductKey(item);
+        if (key !== cartItemKey) return item;
+        const nextQty = (Number(item.quantity) || 1) + delta;
+        return nextQty > 0 ? { ...item, quantity: nextQty } : null;
+      })
+      .filter(Boolean);
+    saveCart(updated);
+  };
+
+  const removeFromCart = (productOrKey: any) => {
+    const key = typeof productOrKey === 'string'
+      ? productOrKey.trim()
+      : (productOrKey.cartItemKey || getProductKey(productOrKey));
     if (!key) return;
-    const item = cart.find((i) => getProductKey(i) === key || i.sku === key);
-    const updated = cart.filter((i) => getProductKey(i) !== key && i.sku !== key);
+    const item = cart.find((i) => (i.cartItemKey || getProductKey(i)) === key || i.sku === key);
+    const updated = cart.filter((i) => (i.cartItemKey || getProductKey(i)) !== key && i.sku !== key);
     saveCart(updated);
     if (item) {
       showToast(`นำ "${item.sku || item.name}" ออกจากตะกร้าแล้ว`);
@@ -499,15 +536,29 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
   };
 
   // Cart total calculations
-  const cartTotalAmount = cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+  const isNoPriceCatalog =
+    String(params.token || '').toLowerCase().includes('noprice') ||
+    (cart.length > 0 && cart.every((item) => !item.price || Number(item.price) <= 0));
+  const totalCartQuantity = cart.reduce((sum, item) => sum + (Number(item.quantity) || 1), 0);
+  const cartTotalAmount = cart.reduce(
+    (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+    0
+  );
 
-  // Generate shareable URL with ONLY cart product SKUs/IDs and optional customer name
+  // Generate shareable URL with ONLY cart product SKUs/IDs, quantity, optional color, and customer name
   const getCartShareUrl = () => {
     if (typeof window === 'undefined') return '';
     const origin = window.location.origin;
     const pathname = window.location.pathname;
     if (cart.length === 0) return `${origin}${pathname}`;
-    const ids = cart.map((p) => p.sku || p.id).join(',');
+    const ids = cart
+      .map((p) => {
+        const base = p.sku || p.id;
+        const qty = Number(p.quantity) || 1;
+        const colorSuffix = p.selectedColor ? `|${encodeURIComponent(p.selectedColor)}` : '';
+        return `${base}*${qty}${colorSuffix}`;
+      })
+      .join(',');
     let url = `${origin}${pathname}?cart=${encodeURIComponent(ids)}`;
     if (customerNameInput.trim()) {
       url += `&cname=${encodeURIComponent(customerNameInput.trim())}`;
@@ -528,18 +579,26 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
         `👤 ชื่อลูกค้า: คุณ${customerNameInput.trim()}`,
         `==============================`,
       ] : []),
-      `🛒 *สรุปรายการสินค้าที่เลือกไว้ในตะกร้า* (${cart.length} รายการ)`,
+      `🛒 *สรุปรายการสินค้าที่เลือกไว้ในตะกร้า* (${cart.length} รายการ / รวม ${totalCartQuantity} ชิ้น)`,
       `โชว์รูมและโรงงาน: ไทยอุดรเฟอร์นิเจอร์`,
       `💬 ฝ่ายขาย: ${activeSalesRep.name} (Line: ${activeSalesRep.lineId})`,
       `-------------------------------------------`,
       ...cart.map((p, idx) => {
-        const priceStr = p.price && p.price > 0 ? `฿${p.price.toLocaleString()} บาท` : 'รอฝ่ายขายประเมินราคา';
+        const qty = Number(p.quantity) || 1;
+        const unitPrice = Number(p.price) || 0;
+        const lineTotal = unitPrice * qty;
+        const priceStr = unitPrice > 0
+          ? `฿${unitPrice.toLocaleString()} x ${qty} ชิ้น = ฿${lineTotal.toLocaleString()} บาท`
+          : `รอฝ่ายขายประเมินราคา (จำนวน ${qty} ชิ้น)`;
         const resolvedSize = formatCustomerProductSize(p);
         const sizeStr = resolvedSize ? ` (ขนาด: ${resolvedSize})` : '';
-        return `${idx + 1}. [${p.sku}] ${p.name}\n   - ราคา: ${priceStr}${sizeStr}`;
+        const colorStr = p.selectedColor ? ` | สี: ${p.selectedColor}` : '';
+        return `${idx + 1}. [${p.sku}] ${p.name}${colorStr}\n   - ${priceStr}${sizeStr}`;
       }),
       `-------------------------------------------`,
-      `💰 *ยอดรวมสินค้าโดยประมาณ: ฿${cartTotalAmount.toLocaleString()} บาท*`,
+      isNoPriceCatalog || cartTotalAmount <= 0
+        ? `💰 *ยอดรวมสินค้าโดยประมาณ: ไม่ระบุราคา*`
+        : `💰 *ยอดรวมสินค้าโดยประมาณ: ฿${cartTotalAmount.toLocaleString()} บาท*`,
       ...(hasName ? [`👤 *ผู้สั่งซื้อ/ติดต่อ: คุณ${customerNameInput.trim()}*`] : []),
       ``,
       `🔗 *ลิงก์ดูเฉพาะสินค้าที่เลือกในตะกร้า:*`,
@@ -643,13 +702,24 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
   const isSingleProductMode = catalogData?.sharingMode === 'SINGLE_PRODUCT' && products.length === 1;
   const singleProduct = isSingleProductMode ? products[0] : null;
 
-  // BASE PRODUCTS: When in isSharedCartView, restrict base products to ONLY the selected cart products!
-  const baseProducts = (isSharedCartView && sharedCartSkus.length > 0)
-    ? products.filter(
-        (p) =>
-          sharedCartSkus.includes(String(p.sku || '').toLowerCase()) ||
-          sharedCartSkus.includes(String(p.id || '').toLowerCase())
-      )
+  // BASE PRODUCTS: When in isSharedCartView, restrict base products to ONLY the selected shared items!
+  const sharedMatchMap = new Map<string, { qty: number; color?: string }>();
+  for (const s of sharedCartItems) {
+    if (!sharedMatchMap.has(s.key)) sharedMatchMap.set(s.key, { qty: s.qty, color: s.color });
+  }
+  const baseProducts = (isSharedCartView && sharedCartItems.length > 0)
+    ? products
+        .filter(
+          (p) =>
+            sharedMatchMap.has(String(p.sku || '').toLowerCase()) ||
+            sharedMatchMap.has(String(p.id || '').toLowerCase())
+        )
+        .map((p) => {
+          const match =
+            sharedMatchMap.get(String(p.sku || '').toLowerCase()) ||
+            sharedMatchMap.get(String(p.id || '').toLowerCase());
+          return match ? { ...p, sharedQty: match.qty, sharedColor: match.color } : p;
+        })
     : isSharedCartView && cart.length > 0
     ? products.filter((p) => isInCart(p))
     : products;
@@ -850,20 +920,22 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                 <span className="hidden sm:inline">วิธีสั่งซื้อ</span>
               </button>
 
-              {/* Cart Button in Header */}
-              <button
-                onClick={() => setIsCartOpen(true)}
-                className="relative px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#161B40] hover:bg-[#202758] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0"
-                title="ดูตะกร้าสินค้า"
-              >
-                <ShoppingCart className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="hidden sm:inline">ตะกร้า</span>
-                {cart.length > 0 && (
-                  <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center">
-                    {cart.length}
-                  </span>
-                )}
-              </button>
+              {/* Cart Button in Header (hidden in Shared Cart View) */}
+              {!isSharedCartView && (
+                <button
+                  onClick={() => setIsCartOpen(true)}
+                  className="relative px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-[#161B40] hover:bg-[#202758] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm shrink-0"
+                  title="ดูตะกร้าสินค้า"
+                >
+                  <ShoppingCart className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span className="hidden sm:inline">ตะกร้า</span>
+                  {totalCartQuantity > 0 && (
+                    <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center">
+                      {totalCartQuantity}
+                    </span>
+                  )}
+                </button>
+              )}
 
               {/* Direct Line Contact & QR Code */}
               <button
@@ -1063,7 +1135,11 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
-                onClick={() => setIsSharedCartView(false)}
+                onClick={() => {
+                  setIsSharedCartView(false);
+                  setSharedCartItems([]);
+                  saveCart([]);
+                }}
                 className="px-4 py-2 bg-white text-[#161B40] hover:bg-slate-100 rounded-xl text-xs font-bold transition shadow-xs whitespace-nowrap"
               >
                 ดูแคตตาล็อกทั้งหมด ({products.length} รายการ)
@@ -1189,26 +1265,28 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                 </div>
 
                 {/* Cart Toggle Button */}
-                <button
-                  onClick={() => toggleCart(singleProduct)}
-                  className={`w-full py-3.5 px-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm ${
-                    isInCart(singleProduct)
-                      ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
-                      : 'bg-[#161B40] hover:bg-[#202758] text-white'
-                  }`}
-                >
-                  {isInCart(singleProduct) ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>อยู่ในตะกร้าแล้ว (กดเพื่อลบออก)</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingCart className="w-4 h-4 text-amber-300" />
-                      <span>ใส่ตะกร้าสินค้า</span>
-                    </>
-                  )}
-                </button>
+                {!isSharedCartView && (
+                  <button
+                    onClick={() => addOrToggleCart(singleProduct)}
+                    className={`w-full py-3.5 px-4 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 transition shadow-sm ${
+                      isInCart(singleProduct)
+                        ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
+                        : 'bg-[#161B40] hover:bg-[#202758] text-white'
+                    }`}
+                  >
+                    {isInCart(singleProduct) ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>อยู่ในตะกร้าแล้ว (กดเพื่อลบออก)</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="w-4 h-4 text-amber-300" />
+                        <span>ใส่ตะกร้าสินค้า</span>
+                      </>
+                    )}
+                  </button>
+                )}
 
                 {/* Direct Line Inquiry & QR Code Button */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1437,16 +1515,16 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  {cart.length > 0 && (
+                  {!isSharedCartView && cart.length > 0 && (
                     <button
                       onClick={() => setIsSharedCartView(!isSharedCartView)}
                       className="text-amber-600 hover:underline flex items-center gap-1 font-bold"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
-                      <span>{isSharedCartView ? 'แสดงสินค้าทั้งหมด' : `แสดงเฉพาะสินค้าในตะกร้า (${cart.length})`}</span>
+                      <span>แสดงเฉพาะสินค้าในตะกร้า ({totalCartQuantity})</span>
                     </button>
                   )}
-                  <span className="text-slate-300">|</span>
+                  {!isSharedCartView && cart.length > 0 && <span className="text-slate-300">|</span>}
                   <button
                     onClick={() => setShowCartGuide(true)}
                     className="text-blue-600 hover:underline flex items-center gap-1 font-semibold"
@@ -1535,11 +1613,23 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filtered.slice(0, visibleCount).map((prod, idx) => {
-                    const fullImg = prod.images?.[0] || prod.refImageUrl;
+                    const prodKey = getProductKey(prod);
+                    const colorOptions = getProductColorOptions(prod);
+                    const selectedColorIdx = Math.min(
+                      Math.max(0, selectedColorByProduct[prodKey] ?? 0),
+                      Math.max(0, colorOptions.length - 1)
+                    );
+                    const activeColorOption = colorOptions[selectedColorIdx];
+                    const selectedColorLabel = prod.sharedColor || activeColorOption?.label;
+                    const fullImg = activeColorOption?.image || prod.images?.[0] || prod.refImageUrl;
                     const thumbImg = getThumbnailUrl(fullImg);
                     const displayImg = thumbImg || fullImg;
                     const hasRef = Boolean(prod.refImageUrl);
-                    const inCart = isInCart(prod);
+                    const inCart = !isSharedCartView && isInCart(prod, activeColorOption?.label);
+                    const currentQty = cardQtyByProduct[prodKey] || 1;
+                    const cartItem = !isSharedCartView
+                      ? cart.find((item) => (item.cartItemKey || getProductKey(item)) === getCartItemKey(prod, activeColorOption?.label))
+                      : null;
 
                     return (
                       <article
@@ -1610,11 +1700,52 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                             </p>
 
                             {/* Size & Page */}
-                            <div className="text-[11px] text-slate-500 mt-1 space-y-0.5">
+                            <div className="text-[11px] text-slate-500 mt-1 space-y-1">
                               <div>ขนาด: {formatCustomerProductSize(prod)}</div>
                               <div>
-                                สี: <span className="font-semibold text-slate-700">{prod.catalogType === 'tuulo' ? 'ตามภาพ' : (prod.color || 'ตามภาพ')}</span>
+                                สี: <span className="font-semibold text-slate-700">{prod.catalogType === 'tuulo' ? 'ตามภาพ' : (selectedColorLabel || prod.color || 'ตามภาพ')}</span>
                               </div>
+                              {colorOptions.length > 1 && !isSharedCartView && (
+                                <div className="pt-0.5">
+                                  <div className="text-[10px] font-bold text-slate-500 mb-1">เลือกสี:</div>
+                                  <div className="flex items-center gap-1 flex-wrap">
+                                    {colorOptions.map((opt, cIdx) => {
+                                      const isSelected = cIdx === selectedColorIdx;
+                                      return (
+                                        <button
+                                          key={`${prodKey}_c_${cIdx}`}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedColorByProduct((prev) => ({ ...prev, [prodKey]: cIdx }));
+                                          }}
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition border cursor-pointer ${
+                                            isSelected
+                                              ? 'bg-[#161B40] text-white border-[#161B40] shadow-2xs'
+                                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                              {isSharedCartView && (prod.sharedQty || prod.sharedColor) && (
+                                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                                  {prod.sharedColor && (
+                                    <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
+                                      สีที่เลือก: {prod.sharedColor}
+                                    </span>
+                                  )}
+                                  {prod.sharedQty && (
+                                    <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                                      จำนวน: {prod.sharedQty} ชิ้น
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                               <small className="text-[10px] text-slate-400 block">แคตตาล็อกหน้า {prod.pageNum || 1}</small>
                             </div>
                           </div>
@@ -1654,27 +1785,71 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                               )}
                             </div>
 
-                            {/* 🛒 ADD TO CART BUTTON */}
-                            <button
-                              onClick={() => toggleCart(prod)}
-                              className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs ${
-                                inCart
-                                  ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
-                                  : 'bg-[#161B40] hover:bg-[#202758] text-white'
-                              }`}
-                            >
-                              {inCart ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5" />
-                                  <span>ใส่ตะกร้าแล้ว (กดเพื่อลบออก)</span>
-                                </>
-                              ) : (
-                                <>
-                                  <ShoppingCart className="w-3.5 h-3.5 text-amber-300" />
-                                  <span>ใส่ตะกร้าสินค้า</span>
-                                </>
-                              )}
-                            </button>
+                            {/* 🛒 QUANTITY & ADD TO CART BUTTON (hidden in Shared Cart View) */}
+                            {!isSharedCartView && (
+                              <div className="flex items-center gap-1.5">
+                                <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (inCart && cartItem) {
+                                        updateCartItemQuantity(cartItem.cartItemKey || prodKey, -1);
+                                      } else {
+                                        setCardQtyByProduct((prev) => ({
+                                          ...prev,
+                                          [prodKey]: Math.max(1, (prev[prodKey] || 1) - 1),
+                                        }));
+                                      }
+                                    }}
+                                    className="w-7 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm transition cursor-pointer"
+                                    title="ลดจำนวน"
+                                  >
+                                    -
+                                  </button>
+                                  <span className="w-7 text-center text-xs font-extrabold text-[#161B40] font-mono">
+                                    {inCart && cartItem ? (cartItem.quantity || 1) : currentQty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (inCart && cartItem) {
+                                        updateCartItemQuantity(cartItem.cartItemKey || prodKey, 1);
+                                      } else {
+                                        setCardQtyByProduct((prev) => ({
+                                          ...prev,
+                                          [prodKey]: (prev[prodKey] || 1) + 1,
+                                        }));
+                                      }
+                                    }}
+                                    className="w-7 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm transition cursor-pointer"
+                                    title="เพิ่มจำนวน"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+
+                                <button
+                                  onClick={() => addOrToggleCart(prod, currentQty, activeColorOption?.label, fullImg)}
+                                  className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs ${
+                                    inCart
+                                      ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
+                                      : 'bg-[#161B40] hover:bg-[#202758] text-white'
+                                  }`}
+                                >
+                                  {inCart ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 shrink-0" />
+                                      <span className="truncate">ในตะกร้า (กดลบ)</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ShoppingCart className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                                      <span className="truncate">ใส่ตะกร้าสินค้า</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            )}
 
                             {/* LINE Order Button & QR Code Button */}
                             <div className="pt-1 flex items-center gap-1.5">
@@ -1985,27 +2160,126 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                     </div>
                   </div>
 
-                  {/* Cart Toggle in Modal */}
-                  <button
-                    onClick={() => toggleCart(selectedProductModal)}
-                    className={`w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-xs ${
-                      isInCart(selectedProductModal)
-                        ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
-                        : 'bg-[#161B40] hover:bg-[#202758] text-white'
-                    }`}
-                  >
-                    {isInCart(selectedProductModal) ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>อยู่ในตะกร้าแล้ว (กดเพื่อลบออก)</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="w-4 h-4 text-amber-300" />
-                        <span>ใส่ตะกร้าสินค้ารุ่นนี้</span>
-                      </>
-                    )}
-                  </button>
+                  {/* Color Selector in Modal (when product has multiple colors/images) */}
+                  {(() => {
+                    const modalKey = getProductKey(selectedProductModal);
+                    const modalColorOpts = getProductColorOptions(selectedProductModal);
+                    if (modalColorOpts.length <= 1) return null;
+                    const activeColorIdx = Math.min(
+                      Math.max(0, selectedColorByProduct[modalKey] ?? modalMainImgIdx),
+                      modalColorOpts.length - 1
+                    );
+                    return (
+                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                        <div className="text-[11px] font-bold text-slate-600">เลือกสี ({modalColorOpts.length} สี):</div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {modalColorOpts.map((opt, idx) => (
+                            <button
+                              key={`modal_c_${idx}`}
+                              type="button"
+                              onClick={() => {
+                                setSelectedColorByProduct((prev) => ({ ...prev, [modalKey]: idx }));
+                                setModalActiveTab('graphic');
+                                setModalMainImgIdx(idx);
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                                idx === activeColorIdx
+                                  ? 'bg-[#161B40] text-white border-[#161B40] shadow-xs'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Cart Toggle & Quantity in Modal (hidden in Shared Cart View) */}
+                  {!isSharedCartView && (() => {
+                    const modalKey = getProductKey(selectedProductModal);
+                    const modalColorOpts = getProductColorOptions(selectedProductModal);
+                    const activeColorIdx = Math.min(
+                      Math.max(0, selectedColorByProduct[modalKey] ?? modalMainImgIdx),
+                      Math.max(0, modalColorOpts.length - 1)
+                    );
+                    const activeColorOpt = modalColorOpts[activeColorIdx];
+                    const modalInCart = isInCart(selectedProductModal, activeColorOpt?.label);
+                    const modalQty = cardQtyByProduct[modalKey] || 1;
+                    const modalCartItem = cart.find(
+                      (i) => (i.cartItemKey || getProductKey(i)) === getCartItemKey(selectedProductModal, activeColorOpt?.label)
+                    );
+                    return (
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 overflow-hidden shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (modalInCart && modalCartItem) {
+                                updateCartItemQuantity(modalCartItem.cartItemKey || modalKey, -1);
+                              } else {
+                                setCardQtyByProduct((prev) => ({
+                                  ...prev,
+                                  [modalKey]: Math.max(1, (prev[modalKey] || 1) - 1),
+                                }));
+                              }
+                            }}
+                            className="w-8 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm transition cursor-pointer"
+                          >
+                            -
+                          </button>
+                          <span className="w-8 text-center text-xs font-extrabold text-[#161B40] font-mono">
+                            {modalInCart && modalCartItem ? (modalCartItem.quantity || 1) : modalQty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (modalInCart && modalCartItem) {
+                                updateCartItemQuantity(modalCartItem.cartItemKey || modalKey, 1);
+                              } else {
+                                setCardQtyByProduct((prev) => ({
+                                  ...prev,
+                                  [modalKey]: (prev[modalKey] || 1) + 1,
+                                }));
+                              }
+                            }}
+                            className="w-8 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-200 font-bold text-sm transition cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <button
+                          onClick={() =>
+                            addOrToggleCart(
+                              selectedProductModal,
+                              modalQty,
+                              activeColorOpt?.label,
+                              activeColorOpt?.image || selectedProductModal.images?.[0] || selectedProductModal.refImageUrl
+                            )
+                          }
+                          className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-xs ${
+                            modalInCart
+                              ? 'bg-amber-500 hover:bg-amber-600 text-white ring-2 ring-amber-300'
+                              : 'bg-[#161B40] hover:bg-[#202758] text-white'
+                          }`}
+                        >
+                          {modalInCart ? (
+                            <>
+                              <Check className="w-4 h-4" />
+                              <span>อยู่ในตะกร้าแล้ว (กดลบออก)</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingCart className="w-4 h-4 text-amber-300" />
+                              <span>ใส่ตะกร้าสินค้ารุ่นนี้</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex items-center gap-2">
                     <a
@@ -2058,29 +2332,35 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
         </div>
       )}
 
-      {/* 5. FLOATING CART POPUP BUTTON (ELEVATED 10% FROM BOTTOM AS REQUESTED) */}
-      <div className="fixed bottom-[10%] right-6 z-40">
-        <button
-          onClick={() => setIsCartOpen(true)}
-          className="relative flex items-center gap-3 px-4 py-3 bg-[#161B40] hover:bg-[#1f2557] text-white rounded-full shadow-2xl border-2 border-amber-400 hover:scale-105 active:scale-95 transition-all group"
-          title="คลิกเพื่อดูตะกร้าสินค้าและส่งรายการให้ฝ่ายขาย"
-        >
-          <div className="relative">
-            <ShoppingCart className="w-6 h-6 text-amber-400 group-hover:rotate-6 transition-transform" />
-            {cart.length > 0 && (
-              <span className="absolute -top-2.5 -right-2.5 bg-red-600 text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white animate-bounce">
-                {cart.length}
-              </span>
-            )}
-          </div>
-          <div className="text-left pr-1">
-            <div className="text-[10px] text-amber-300 font-semibold leading-tight">ตะกร้าสินค้า</div>
-            <div className="text-xs font-extrabold">
-              {cart.length > 0 ? `${cart.length} ชิ้น (฿${cartTotalAmount.toLocaleString()})` : 'ยังไม่มีสินค้า'}
+      {/* 5. FLOATING CART POPUP BUTTON (hidden in Shared Cart View) */}
+      {!isSharedCartView && (
+        <div className="fixed bottom-[10%] right-6 z-40">
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative flex items-center gap-3 px-4 py-3 bg-[#161B40] hover:bg-[#1f2557] text-white rounded-full shadow-2xl border-2 border-amber-400 hover:scale-105 active:scale-95 transition-all group"
+            title="คลิกเพื่อดูตะกร้าสินค้าและส่งรายการให้ฝ่ายขาย"
+          >
+            <div className="relative">
+              <ShoppingCart className="w-6 h-6 text-amber-400 group-hover:rotate-6 transition-transform" />
+              {totalCartQuantity > 0 && (
+                <span className="absolute -top-2.5 -right-2.5 bg-red-600 text-white text-[11px] font-black w-5 h-5 rounded-full flex items-center justify-center ring-2 ring-white animate-bounce">
+                  {totalCartQuantity}
+                </span>
+              )}
             </div>
-          </div>
-        </button>
-      </div>
+            <div className="text-left pr-1">
+              <div className="text-[10px] text-amber-300 font-semibold leading-tight">ตะกร้าสินค้า</div>
+              <div className="text-xs font-extrabold">
+                {totalCartQuantity > 0
+                  ? isNoPriceCatalog || cartTotalAmount <= 0
+                    ? `${totalCartQuantity} ชิ้น (ไม่ระบุราคา)`
+                    : `${totalCartQuantity} ชิ้น (฿${cartTotalAmount.toLocaleString()})`
+                  : 'ยังไม่มีสินค้า'}
+              </div>
+            </div>
+          </button>
+        </div>
+      )}
 
       {/* 6. POPUP แสดงสินค้าในตะกร้า & ส่งรายการให้ฝ่ายขาย */}
       {isCartOpen && (
@@ -2144,7 +2424,7 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-xs text-slate-500 pb-2 border-b border-slate-200">
-                    <span>รายการสินค้าในตะกร้า ({cart.length} ชิ้น)</span>
+                    <span>รายการสินค้าในตะกร้า ({cart.length} รายการ / {totalCartQuantity} ชิ้น)</span>
                     <button
                       onClick={clearCart}
                       className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 font-bold flex items-center gap-1 border border-red-200 transition cursor-pointer"
@@ -2155,11 +2435,14 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                   </div>
 
                   {cart.map((item, idx) => {
-                    const itemImg = item.images?.[0] || item.refImageUrl;
+                    const itemImg = item.selectedImage || item.images?.[0] || item.refImageUrl;
                     const itemThumb = getThumbnailUrl(itemImg) || itemImg;
+                    const qty = Number(item.quantity) || 1;
+                    const unitPrice = Number(item.price) || 0;
+                    const itemKey = item.cartItemKey || getProductKey(item);
                     return (
                       <div
-                        key={item.id || idx}
+                        key={itemKey || idx}
                         className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition"
                       >
                         <div className="w-16 h-16 rounded-xl bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
@@ -2177,12 +2460,41 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                           <div className="font-bold text-xs text-[#161B40] truncate">
                             {item.name}
                           </div>
+                          {item.selectedColor && (
+                            <div className="text-[10px] font-semibold text-blue-700 mt-0.5 truncate">
+                              สีที่เลือก: {item.selectedColor}
+                            </div>
+                          )}
                           <div className="text-[11px] text-slate-500 mt-0.5 truncate">
                             {formatCustomerProductSize(item)}
                           </div>
                           <div className="text-xs font-black text-[#DE1B23] font-mono mt-0.5">
-                            {item.price && item.price > 0 ? `฿${item.price.toLocaleString()}` : 'สอบถามราคา'}
+                            {unitPrice > 0
+                              ? `฿${unitPrice.toLocaleString()} x ${qty} = ฿${(unitPrice * qty).toLocaleString()}`
+                              : `สอบถามราคา (${qty} ชิ้น)`}
                           </div>
+                        </div>
+
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => updateCartItemQuantity(itemKey, -1)}
+                            className="w-7 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-xs transition cursor-pointer"
+                            title="ลดจำนวน"
+                          >
+                            -
+                          </button>
+                          <span className="w-6 text-center text-xs font-extrabold text-[#161B40] font-mono">
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => updateCartItemQuantity(itemKey, 1)}
+                            className="w-7 h-8 flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-xs transition cursor-pointer"
+                            title="เพิ่มจำนวน"
+                          >
+                            +
+                          </button>
                         </div>
 
                         <button
@@ -2249,7 +2561,9 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                   </div>
                   <div className="text-right">
                     <div className="text-xl sm:text-2xl font-black text-[#DE1B23] font-mono">
-                      ฿{cartTotalAmount.toLocaleString()}
+                      {isNoPriceCatalog || cartTotalAmount <= 0
+                        ? 'ไม่ระบุราคา'
+                        : `฿${cartTotalAmount.toLocaleString()}`}
                     </div>
                   </div>
                 </div>

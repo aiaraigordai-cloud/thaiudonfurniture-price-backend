@@ -12616,8 +12616,8 @@
     "sku": "TD-2161",
     "name": "ตู้เสื้อผ้าบานเลื่อนทริมเมอร์ 180 cm.",
     "description": "",
-    "category_id": "cat_tuulo_kitchen",
-    "category_name": "ตู้กับข้าวและตู้ครัวอลูมิเนียม",
+    "category_id": "cat_wardrobe",
+    "category_name": "ตู้เสื้อผ้า & ตู้ทึบ",
     "catalog_type": "knockdown",
     "page_num": 1,
     "size_text": "กว้าง 180 x สูง 200 x ลึก 60 ซม.",
@@ -12641,7 +12641,7 @@
       "GENERAL_PRICE": 0
     },
     "created_at": "2026-11-13T03:50:44.117Z",
-    "updated_at": "2026-11-13T06:00:10.288Z"
+    "updated_at": "2026-12-15T06:46:22.682Z"
   },
   "TD-2161": {
     "id": "prod_cd0caff6-66fa-41c8-8a70-a7f74b521070",
