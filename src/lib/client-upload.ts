@@ -108,9 +108,47 @@ export const compressImageToDataUrl = async (
   return result.dataUrl;
 };
 
+const createWebpThumbnailBlob = (file: File, maxWidth = 450, quality = 0.8): Promise<Blob | null> => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(
+          (blob) => {
+            if (blob && blob.type === 'image/webp') {
+              resolve(blob);
+            } else {
+              resolve(null);
+            }
+          },
+          'image/webp',
+          quality
+        );
+      };
+      img.onerror = () => resolve(null);
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+};
+
 /**
  * Robust Multi-tier R2 Upload:
- * 1. Try Direct Presigned PUT to Cloudflare R2 (zero server bandwidth)
+ * 1. Try Direct Presigned PUT to Cloudflare R2 (zero server bandwidth), plus auto WebP thumbnail
  * 2. If blocked by CORS or network, fallback to Server Relay (100% reliability, no CORS issues)
  * 3. Ultimate offline fallback: compressed base64 DataURL
  */
@@ -131,23 +169,38 @@ export async function uploadDirectToR2(file: File, folder = 'uploads'): Promise<
 
   // 1. Try Direct Presigned PUT
   try {
-    const presignedRes = await fetch('/api/upload/r2-presigned', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        filename: targetName,
-        contentType: targetMime,
-        folder,
+    const [presignedRes, webpThumbBlob] = await Promise.all([
+      fetch('/api/upload/r2-presigned', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: targetName,
+          contentType: targetMime,
+          folder,
+        }),
       }),
-    });
+      createWebpThumbnailBlob(file),
+    ]);
     const presignedData = await presignedRes.json();
     if (presignedRes.ok && presignedData.uploadUrl) {
-      const uploadRes = await fetch(presignedData.uploadUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': targetMime },
-        body: file,
-      });
-      if (uploadRes.ok) {
+      const uploadTasks: Promise<Response | void>[] = [
+        fetch(presignedData.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': targetMime },
+          body: file,
+        }),
+      ];
+      if (presignedData.thumbUploadUrl && webpThumbBlob) {
+        uploadTasks.push(
+          fetch(presignedData.thumbUploadUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'image/webp' },
+            body: webpThumbBlob,
+          }).catch(() => {})
+        );
+      }
+      const [uploadRes] = await Promise.all(uploadTasks);
+      if (uploadRes && uploadRes.ok) {
         return presignedData.publicUrl;
       }
     }

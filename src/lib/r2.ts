@@ -64,12 +64,13 @@ export function getThumbnailUrl(url: string | null | undefined): string | null {
   const formatted = formatImageUrlToR2(url);
   if (!formatted) return null;
 
-  if (formatted.includes('/catalogs/tuulo/images/')) {
-    return formatted.replace('/catalogs/tuulo/images/', '/catalogs/tuulo/thumbs/images/');
+  if (formatted.startsWith(`${R2_PUBLIC_URL}/catalogs/`) && !formatted.includes('/catalogs/thumbs/')) {
+    const relative = formatted.slice(`${R2_PUBLIC_URL}/catalogs/`.length);
+    if (relative.startsWith('tuulo/thumbs/')) return formatted;
+    const noExt = relative.replace(/\.(jpe?g|png|webp|gif)$/i, '');
+    return `${R2_PUBLIC_URL}/catalogs/thumbs/${noExt}.webp`;
   }
-  if (formatted.includes('/catalogs/tuulo/ref/')) {
-    return formatted.replace('/catalogs/tuulo/ref/', '/catalogs/tuulo/thumbs/ref/');
-  }
+
   return formatted;
 }
 

@@ -135,15 +135,32 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
         if (data.catalogFilter && data.catalogFilter !== 'all') {
           setCatalogTab(data.catalogFilter);
         }
+        try {
+          sessionStorage.setItem(`thaiudon_catalog_cache_${params.token}`, JSON.stringify(data));
+        } catch {}
       }
     } catch {
-      setError('เกิดข้อผิดพลาดในการโหลดแคตตาล็อกสินค้า');
+      setError((prev) => prev || 'เกิดข้อผิดพลาดในการโหลดแคตตาล็อกสินค้า');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    try {
+      const cachedRaw = sessionStorage.getItem(`thaiudon_catalog_cache_${params.token}`);
+      if (cachedRaw) {
+        const cachedData = JSON.parse(cachedRaw);
+        if (cachedData && Array.isArray(cachedData.products)) {
+          setCatalogData(cachedData);
+          if (cachedData.catalogFilter && cachedData.catalogFilter !== 'all') {
+            setCatalogTab(cachedData.catalogFilter);
+          }
+          setLoading(false);
+        }
+      }
+    } catch {}
+
     fetchCustomerCatalog();
 
     // Bandwidth Optimization: Relax passive polling to 60s while relying on instant WebSocket (0.5s)
@@ -1649,7 +1666,14 @@ export default function CustomerCatalogPage({ params }: { params: { token: strin
                               alt={`${prod.sku} ${prod.name}`}
                               className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-300"
                               loading={idx < 4 ? "eager" : "lazy"}
+                              fetchPriority={idx < 4 ? "high" : undefined}
                               decoding="async"
+                              onError={(e) => {
+                                const el = e.currentTarget;
+                                if (fullImg && el.src !== fullImg) {
+                                  el.src = fullImg;
+                                }
+                              }}
                             />
                           ) : (
                             <Package className="w-16 h-16 text-slate-300" />

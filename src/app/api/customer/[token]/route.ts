@@ -141,12 +141,19 @@ export async function GET(request: Request, { params }: { params: { token: strin
       queryParams.push(link.price_tier_id, link.id);
     }
 
-    const rawProducts = (await db.prepare(productsQuery).all(...queryParams)) as any[];
-
-    // Single batch query for all product images (strictly separating main images and ref images)
-    const allImages = (await db
-      .prepare('SELECT id, product_id, image_url FROM product_images ORDER BY display_order ASC')
-      .all()) as any[];
+    const [rawProducts, allImages, overrides, supaProducts, catRows] = await Promise.all([
+      Promise.resolve(db.prepare(productsQuery).all(...queryParams) as any[]),
+      Promise.resolve(db.prepare('SELECT id, product_id, image_url FROM product_images ORDER BY display_order ASC').all() as any[]),
+      loadProductOverrides().catch((e) => {
+        console.warn('Customer catalog overrides overlay error:', e);
+        return {} as Record<string, any>;
+      }),
+      getCachedSupabaseProducts().catch((e) => {
+        console.warn('Supabase overlay error:', e);
+        return [];
+      }),
+      Promise.resolve(db.prepare('SELECT id, name, slug FROM categories').all() as any[]),
+    ]);
 
     const imagesByProductId = new Map<string, string[]>();
     const refImagesByProductId = new Map<string, string[]>();
@@ -223,7 +230,6 @@ export async function GET(request: Request, { params }: { params: { token: strin
     const appendedNewProducts: any[] = [];
 
     try {
-      const overrides = await loadProductOverrides();
       if (overrides && Object.keys(overrides).length > 0) {
         const tierCodeMap: Record<string, string> = {
           tier_sale: 'SALE_PRICE',
@@ -338,9 +344,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
 
     // 2. Authoritative Supabase Cloud Layer SECOND (Delete/Restore status, category name/slug, catalog type)
     try {
-      const supaProducts = await getCachedSupabaseProducts();
       if (supaProducts && supaProducts.length > 0) {
-        const catRows = (await db.prepare('SELECT id, name, slug FROM categories').all()) as any[];
         const catMap: Record<string, { name: string; slug: string }> = {};
         for (const c of catRows) {
           catMap[c.id] = { name: c.name, slug: c.slug };
@@ -500,7 +504,7 @@ export async function GET(request: Request, { params }: { params: { token: strin
 
     const cacheHeader = forceRefresh
       ? 'no-store, no-cache, must-revalidate, max-age=0'
-      : 'public, max-age=0, s-maxage=5, stale-while-revalidate=10';
+      : 'public, max-age=0, s-maxage=15, stale-while-revalidate=120';
 
     return NextResponse.json({
       success: true,

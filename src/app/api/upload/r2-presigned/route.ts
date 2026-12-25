@@ -2,8 +2,14 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getPresignedR2UploadUrl, uploadBufferToR2 } from '@/lib/r2';
 import crypto from 'node:crypto';
+import sharp from 'sharp';
 
 export const dynamic = 'force-dynamic';
+
+function toThumbKey(key: string): string {
+  const rest = key.replace(/^catalogs\//, '').replace(/\.(jpe?g|png|webp|gif)$/i, '');
+  return `catalogs/thumbs/${rest}.webp`;
+}
 
 export async function POST(request: Request) {
   try {
@@ -22,13 +28,23 @@ export async function POST(request: Request) {
     const ext = filename ? filename.split('.').pop() || 'jpg' : 'jpg';
     const cleanExt = ext.replace(/[^a-zA-Z0-9]/g, '');
     const uniqueKey = `catalogs/${folder}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${cleanExt}`;
+    const thumbKey = toThumbKey(uniqueKey);
     const mime = contentType || 'image/jpeg';
 
     // If client supplied base64Data directly (fallback)
     if (base64Data && typeof base64Data === 'string') {
       const base64Clean = base64Data.replace(/^data:image\/\w+;base64,/, '');
       const buffer = Buffer.from(base64Clean, 'base64');
-      const publicUrl = await uploadBufferToR2(uniqueKey, buffer, mime);
+      const [publicUrl] = await Promise.all([
+        uploadBufferToR2(uniqueKey, buffer, mime),
+        sharp(buffer)
+          .rotate()
+          .resize({ width: 450, withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer()
+          .then((webpBuf) => uploadBufferToR2(thumbKey, webpBuf, 'image/webp'))
+          .catch((err) => console.warn('Auto WebP thumb generation skipped:', err)),
+      ]);
       return NextResponse.json({
         success: true,
         publicUrl,
@@ -36,12 +52,16 @@ export async function POST(request: Request) {
       });
     }
 
-    // Direct presigned upload for zero-bandwidth browser-to-R2 upload
-    const { uploadUrl, publicUrl } = await getPresignedR2UploadUrl(uniqueKey, mime);
+    // Direct presigned upload for zero-bandwidth browser-to-R2 upload (plus WebP thumb URL)
+    const [{ uploadUrl, publicUrl }, { uploadUrl: thumbUploadUrl }] = await Promise.all([
+      getPresignedR2UploadUrl(uniqueKey, mime),
+      getPresignedR2UploadUrl(thumbKey, 'image/webp'),
+    ]);
 
     return NextResponse.json({
       success: true,
       uploadUrl,
+      thumbUploadUrl,
       publicUrl,
       key: uniqueKey,
     });

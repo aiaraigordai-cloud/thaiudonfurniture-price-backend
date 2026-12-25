@@ -21,6 +21,8 @@ export default function RootLayout({
         <link rel="icon" href="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/assets/images/logo-red.png" type="image/png" />
         <link rel="shortcut icon" href="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/assets/images/logo-red.png" type="image/png" />
         <link rel="apple-touch-icon" href="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev/assets/images/logo-red.png" />
+        <link rel="preconnect" href="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://pub-5f55e2c74bac424b9086fa534205afe0.r2.dev" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
