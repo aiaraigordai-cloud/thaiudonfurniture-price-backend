@@ -141,7 +141,14 @@ export async function GET(request: Request, { params }: { params: { token: strin
       queryParams.push(link.price_tier_id, link.id);
     }
 
-    const [rawProducts, allImages, overrides, supaProducts, catRows] = await Promise.all([
+    const isNoPriceTier =
+      link.price_tier_id === 'tier_noprice' ||
+      (link.token_raw && link.token_raw.toLowerCase().includes('noprice')) ||
+      (link.tier_code && link.tier_code === 'NO_PRICE');
+
+    const supabaseClient = getSupabase();
+
+    const [rawProducts, allImages, overrides, supaProducts, catRows, supaPricesRes, supaPriceHistory] = await Promise.all([
       Promise.resolve(db.prepare(productsQuery).all(...queryParams) as any[]),
       Promise.resolve(db.prepare('SELECT id, product_id, image_url FROM product_images ORDER BY display_order ASC').all() as any[]),
       loadProductOverrides().catch((e) => {
@@ -153,6 +160,18 @@ export async function GET(request: Request, { params }: { params: { token: strin
         return [];
       }),
       Promise.resolve(db.prepare('SELECT id, name, slug FROM categories').all() as any[]),
+      link.price_tier_id && !isNoPriceTier && supabaseClient
+        ? Promise.resolve(
+            supabaseClient
+              .from('product_prices')
+              .select('product_id, price')
+              .eq('price_tier_id', link.price_tier_id)
+              .limit(5000)
+          ).catch(() => ({ data: null }))
+        : Promise.resolve({ data: null }),
+      link.price_tier_id && !isNoPriceTier
+        ? getCachedSupabasePriceHistory().catch(() => [])
+        : Promise.resolve([]),
     ]);
 
     const imagesByProductId = new Map<string, string[]>();
@@ -181,11 +200,6 @@ export async function GET(request: Request, { params }: { params: { token: strin
         list.push(img.image_url);
       }
     }
-
-    const isNoPriceTier =
-      link.price_tier_id === 'tier_noprice' ||
-      (link.token_raw && link.token_raw.toLowerCase().includes('noprice')) ||
-      (link.tier_code && link.tier_code === 'NO_PRICE');
 
     // Map base products
     const products = rawProducts.map((p) => {
@@ -452,26 +466,46 @@ export async function GET(request: Request, { params }: { params: { token: strin
       ...appendedNewProducts,
     ];
 
-    // 2. Overlay latest real-time prices from Supabase PostgreSQL (Authoritative Price Layer)
+    // 2. Overlay latest real-time prices from Supabase PostgreSQL (product_prices + price_change_history)
     if (link.price_tier_id && !isNoPriceTier) {
       try {
-        const supabase = getSupabase();
-        if (supabase) {
-          const { data: supaPrices } = await supabase
-            .from('product_prices')
-            .select('product_id, price')
-            .eq('price_tier_id', link.price_tier_id);
-
-          if (supaPrices && supaPrices.length > 0) {
-            const priceMap = new Map<string, number>();
-            for (const sp of supaPrices) {
-              if (sp.product_id && sp.price !== null && sp.price !== undefined) {
-                priceMap.set(sp.product_id, Number(sp.price));
-              }
+        const supaPrices = supaPricesRes && Array.isArray((supaPricesRes as any).data) ? (supaPricesRes as any).data : [];
+        if (supaPrices.length > 0) {
+          const priceMap = new Map<string, number>();
+          for (const sp of supaPrices) {
+            if (sp.product_id && sp.price !== null && sp.price !== undefined) {
+              priceMap.set(String(sp.product_id).trim().toUpperCase(), Number(sp.price));
             }
+          }
+          for (const prod of activeProducts) {
+            const idKey = prod.id ? String(prod.id).trim().toUpperCase() : '';
+            const skuKey = prod.sku ? String(prod.sku).trim().toUpperCase() : '';
+            if (idKey && priceMap.has(idKey)) {
+              prod.price = priceMap.get(idKey)!;
+            } else if (skuKey && priceMap.has(skuKey)) {
+              prod.price = priceMap.get(skuKey)!;
+            }
+          }
+        }
+
+        // Also overlay latest price from price_change_history (handles bulk-commit & historical updates)
+        if (Array.isArray(supaPriceHistory) && supaPriceHistory.length > 0) {
+          const latestHistoryPrice = new Map<string, number>();
+          for (const h of supaPriceHistory) {
+            if (h.price_tier_id !== link.price_tier_id || !h.product_id) continue;
+            const key = String(h.product_id).trim().toUpperCase();
+            if (!latestHistoryPrice.has(key) && h.new_price !== null && h.new_price !== undefined) {
+              latestHistoryPrice.set(key, Number(h.new_price));
+            }
+          }
+          if (latestHistoryPrice.size > 0) {
             for (const prod of activeProducts) {
-              if (priceMap.has(prod.id)) {
-                prod.price = priceMap.get(prod.id)!;
+              const idKey = prod.id ? String(prod.id).trim().toUpperCase() : '';
+              const skuKey = prod.sku ? String(prod.sku).trim().toUpperCase() : '';
+              if (skuKey && latestHistoryPrice.has(skuKey)) {
+                prod.price = latestHistoryPrice.get(skuKey)!;
+              } else if (idKey && latestHistoryPrice.has(idKey)) {
+                prod.price = latestHistoryPrice.get(idKey)!;
               }
             }
           }

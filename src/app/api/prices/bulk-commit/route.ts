@@ -119,6 +119,7 @@ export async function POST(request: Request) {
 
     let updatedSuccessCount = 0;
     const historyRowsToSync: any[] = [];
+    const supaPricesToSync: any[] = [];
 
     const getPriceStmt = db.prepare(`SELECT price FROM product_prices WHERE product_id = ? AND price_tier_id = ?`);
     const insertHistoryStmt = db.prepare(`
@@ -210,6 +211,14 @@ export async function POST(request: Request) {
               changed_by: user.id,
               reason: `อัปเดต 4 ระดับจากไฟล์ ${batch.filename} (${t.name})`,
             });
+
+            supaPricesToSync.push({
+              id: `pp_${prod.id}_${t.id}`,
+              product_id: prod.id,
+              price_tier_id: t.id,
+              price: tierVal,
+              updated_at: new Date().toISOString(),
+            });
           }
           updatedSuccessCount++;
         } else {
@@ -244,6 +253,14 @@ export async function POST(request: Request) {
             reason: `อัปเดตแบบกลุ่มจากไฟล์ ${batch.filename} (${batch.tier_name})`
           });
 
+          supaPricesToSync.push({
+            id: `pp_${prod.id}_${batch.price_tier_id}`,
+            product_id: prod.id,
+            price_tier_id: batch.price_tier_id,
+            price: row.new_price,
+            updated_at: new Date().toISOString(),
+          });
+
           updatedSuccessCount++;
         }
       }
@@ -265,6 +282,12 @@ export async function POST(request: Request) {
             status: 'COMMITTED',
             updated_rows: updatedSuccessCount
           }).eq('id', batchId);
+
+          if (supaPricesToSync.length > 0) {
+            for (let i = 0; i < supaPricesToSync.length; i += 50) {
+              await supabase.from('product_prices').upsert(supaPricesToSync.slice(i, i + 50));
+            }
+          }
 
           if (historyRowsToSync.length > 0) {
             for (let i = 0; i < historyRowsToSync.length; i += 50) {

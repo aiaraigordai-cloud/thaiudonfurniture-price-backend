@@ -229,6 +229,6 @@ export async function uploadDirectToR2(file: File, folder = 'uploads'): Promise<
     console.warn('Server relay upload fallback failed:', relayErr);
   }
 
-  // 3. Fallback to DataURL
-  return await compressImageToDataUrl(file, 1200, 1200, 0.85);
+  // 3. Do not silently embed huge base64 DataURLs into the database (causes 3MB+ API payloads)
+  throw new Error('อัปโหลดรูปภาพขึ้น Cloudflare R2 ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง');
 }
