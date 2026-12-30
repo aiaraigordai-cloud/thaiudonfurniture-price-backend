@@ -389,6 +389,59 @@ export async function GET(request: Request, { params }: { params: { token: strin
             }
           }
         }
+
+        // Append newly added Published products from Supabase if missing from SQLite / Netlify Blobs
+        if (link.sharing_mode === 'FULL_CATALOG') {
+          const seenProdIds = new Set([
+            ...products.map((p: any) => String(p.id)),
+            ...appendedNewProducts.map((p: any) => String(p.id)),
+          ]);
+          const seenProdSkus = new Set([
+            ...products.map((p: any) => (p.sku ? String(p.sku).trim().toUpperCase() : '')).filter(Boolean),
+            ...appendedNewProducts.map((p: any) => (p.sku ? String(p.sku).trim().toUpperCase() : '')).filter(Boolean),
+          ]);
+          const effectiveFilter = link.catalog_filter || link.catalog_id;
+
+          for (const sp of supaProducts) {
+            if (!sp.id || !sp.sku || !sp.name || sp.status === 'Deleted') continue;
+            const spSku = sp.sku.trim().toUpperCase();
+            if (seenProdIds.has(String(sp.id)) || seenProdSkus.has(spSku)) continue;
+
+            const spCatalog = sp.catalog_type || 'knockdown';
+            if (effectiveFilter && effectiveFilter !== 'all' && spCatalog !== effectiveFilter) continue;
+
+            seenProdIds.add(String(sp.id));
+            seenProdSkus.add(spSku);
+
+            const spImgs = Array.isArray(sp.images) ? sp.images : [];
+            const spRefImgs = Array.isArray(sp.ref_images) ? sp.ref_images : (sp.ref_image_url ? [sp.ref_image_url] : []);
+            const catInfo = sp.category_id && catMap[sp.category_id] ? catMap[sp.category_id] : null;
+
+            appendedNewProducts.push({
+              id: sp.id,
+              sku: sp.sku,
+              name: sp.name,
+              description: sp.description || '',
+              category_name: catInfo ? catInfo.name : 'ทั่วไป',
+              category_slug: catInfo ? catInfo.slug : undefined,
+              catalogType: spCatalog,
+              pageNum: sp.page_num || 999,
+              price: 0,
+              sizeText: sp.size_text || null,
+              width: sp.width ?? null,
+              height: sp.height ?? null,
+              depth: sp.depth ?? null,
+              color: spCatalog === 'tuulo' ? 'ตามภาพ' : (sp.color || null),
+              created_at: sp.created_at || sp.updated_at || new Date().toISOString(),
+              updated_at: sp.updated_at || new Date().toISOString(),
+              refImageUrl: sp.ref_image_url || spRefImgs[0] || null,
+              refImages: spRefImgs,
+              refFilename: sp.ref_filename || null,
+              primaryImageUrl: spImgs[0] || null,
+              images: spImgs,
+            });
+          }
+        }
       }
     } catch (supaErr) {
       console.warn('Customer Supabase overlay warning:', supaErr);

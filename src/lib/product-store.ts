@@ -90,12 +90,14 @@ export async function loadProductOverrides(forceRefresh = false): Promise<Record
     console.warn('[product-store] Local read error:', err);
   }
 
-  // 2. Try Netlify Blobs if in serverless (with strict 800ms timeout) and merge with baseline
+  // 2. Try Netlify Blobs if in serverless (with 3000ms timeout) and merge with baseline
+  let netlifyReadSucceeded = false;
   try {
     const netlifyStore = await getNetlifyProductStore();
     if (netlifyStore) {
-      const blobData = await withTimeout(netlifyStore.get('products_overrides', { type: 'json' }), 800);
+      const blobData = await withTimeout(netlifyStore.get('products_overrides', { type: 'json' }), 3000);
       if (blobData && typeof blobData === 'object') {
+        netlifyReadSucceeded = true;
         const remoteRecord = blobData as Record<string, ProductOverride>;
         const mergedRecord: Record<string, ProductOverride> = { ...localRecord };
 
@@ -126,14 +128,23 @@ export async function loadProductOverrides(forceRefresh = false): Promise<Record
         lastCacheReadTime = Date.now();
         return inMemoryOverrides;
       }
+    } else {
+      // Non-serverless environment (local dev)
+      netlifyReadSucceeded = true;
     }
   } catch (err) {
     console.warn('[product-store] Netlify blob read warning:', err);
   }
 
-  inMemoryOverrides = localRecord;
-  lastCacheReadTime = Date.now();
-  return inMemoryOverrides;
+  // Only cache localRecord when Netlify Blobs wasn't expected or succeeded;
+  // if Netlify Blobs timed out/failed, avoid caching stale localRecord for 15s!
+  if (netlifyReadSucceeded) {
+    inMemoryOverrides = localRecord;
+    lastCacheReadTime = Date.now();
+  } else if (inMemoryOverrides !== null) {
+    return inMemoryOverrides;
+  }
+  return localRecord;
 }
 
 export async function saveProductOverride(
@@ -180,11 +191,11 @@ export async function saveProductOverride(
     console.warn('[product-store] Failed to write local JSON:', err);
   }
 
-  // Save to Netlify Blobs (with strict timeout)
+  // Save to Netlify Blobs (with 3000ms timeout)
   try {
     const netlifyStore = await getNetlifyProductStore();
     if (netlifyStore) {
-      await withTimeout(netlifyStore.setJSON('products_overrides', overrides), 1200);
+      await withTimeout(netlifyStore.setJSON('products_overrides', overrides), 3000);
     }
   } catch (err) {
     console.warn('[product-store] Netlify blob write warning:', err);
@@ -242,7 +253,7 @@ export async function saveProductOverridesBatch(
   try {
     const netlifyStore = await getNetlifyProductStore();
     if (netlifyStore) {
-      await withTimeout(netlifyStore.setJSON('products_overrides', overrides), 1200);
+      await withTimeout(netlifyStore.setJSON('products_overrides', overrides), 3000);
     }
   } catch (err) {
     console.warn('[product-store] Netlify blob batch write warning:', err);

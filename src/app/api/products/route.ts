@@ -175,6 +175,47 @@ export async function GET(request: Request) {
             p.category_name = catNameById[p.category_id];
           }
         }
+
+        // Append newly added products from Supabase if missing from SQLite / Netlify Blobs
+        const mergedIds = new Set(allMergedProducts.map((p) => String(p.id)));
+        const mergedSkus = new Set(
+          allMergedProducts.map((p) => (p.sku ? String(p.sku).trim().toUpperCase() : '')).filter(Boolean)
+        );
+        for (const sp of supaProducts) {
+          if (!sp.id || !sp.sku || !sp.name) continue;
+          const spSku = sp.sku.trim().toUpperCase();
+          if (mergedIds.has(String(sp.id)) || mergedSkus.has(spSku)) continue;
+          mergedIds.add(String(sp.id));
+          mergedSkus.add(spSku);
+          const spImgs = Array.isArray(sp.images) ? sp.images : [];
+          const spRefImgs = Array.isArray(sp.ref_images) ? sp.ref_images : (sp.ref_image_url ? [sp.ref_image_url] : []);
+          const catType = sp.catalog_type || 'knockdown';
+          allMergedProducts.push({
+            id: sp.id,
+            sku: sp.sku,
+            name: sp.name,
+            description: sp.description || '',
+            category_id: sp.category_id || null,
+            category_name: sp.category_id && catNameById[sp.category_id] ? catNameById[sp.category_id] : null,
+            catalog_type: catType,
+            page_num: sp.page_num || 999,
+            size_text: sp.size_text || null,
+            width: sp.width ?? null,
+            height: sp.height ?? null,
+            depth: sp.depth ?? null,
+            color: catType === 'tuulo' ? 'ตามภาพ' : (sp.color || null),
+            status: sp.status || 'Published',
+            deleted: sp.status === 'Deleted',
+            ref_image_url: sp.ref_image_url || spRefImgs[0] || null,
+            ref_images: spRefImgs,
+            ref_filename: sp.ref_filename || null,
+            primary_image_url: spImgs[0] || null,
+            images: spImgs,
+            prices: {},
+            created_at: sp.created_at || sp.updated_at || new Date().toISOString(),
+            updated_at: sp.updated_at || new Date().toISOString(),
+          });
+        }
       } else {
         for (const p of allMergedProducts) {
           if (p.category_id && catNameById[p.category_id]) {

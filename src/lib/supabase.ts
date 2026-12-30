@@ -67,7 +67,18 @@ export interface CachedSupabaseProduct {
   category_id?: string | null;
   catalog_type?: string | null;
   status?: string | null;
+  width?: number | null;
+  height?: number | null;
+  depth?: number | null;
+  size_text?: string | null;
+  color?: string | null;
+  ref_image_url?: string | null;
+  ref_filename?: string | null;
+  page_num?: number | null;
+  created_at?: string | null;
   updated_at?: string | null;
+  images?: string[];
+  ref_images?: string[];
 }
 
 let cachedSupabaseProducts: CachedSupabaseProduct[] | null = null;
@@ -98,17 +109,51 @@ export async function getCachedSupabaseProducts(
 
   inFlightProductsPromise = (async () => {
     try {
-      const fetchPromise = supabase
-        .from('products')
-        .select('id, sku, name, description, category_id, catalog_type, status, updated_at');
+      const fetchPromise = Promise.all([
+        supabase
+          .from('products')
+          .select('id, sku, name, description, category_id, catalog_type, status, width, height, depth, size_text, color, ref_image_url, ref_filename, page_num, created_at, updated_at'),
+        supabase
+          .from('product_images')
+          .select('id, product_id, image_url, display_order')
+          .order('display_order', { ascending: true }),
+      ]);
 
-      const timeoutPromise = new Promise<{ data: null }>((resolve) =>
-        setTimeout(() => resolve({ data: null }), 3000)
+      const timeoutPromise = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), 3500)
       );
 
       const result = await Promise.race([fetchPromise, timeoutPromise]);
-      if (result && Array.isArray(result.data)) {
-        const rows = result.data as CachedSupabaseProduct[];
+      if (result && Array.isArray(result) && result[0] && Array.isArray(result[0].data)) {
+        const rows = result[0].data as CachedSupabaseProduct[];
+        const imgRows = result[1] && Array.isArray(result[1].data) ? (result[1].data as any[]) : [];
+
+        const imgsByProd = new Map<string, string[]>();
+        const refImgsByProd = new Map<string, string[]>();
+        for (const img of imgRows) {
+          if (!img.product_id || !img.image_url) continue;
+          const isRef =
+            String(img.id || '').startsWith('img_ref_') ||
+            String(img.image_url).includes('/ref/') ||
+            String(img.image_url).includes('catalogs/ref/');
+          const targetMap = isRef ? refImgsByProd : imgsByProd;
+          let arr = targetMap.get(img.product_id);
+          if (!arr) {
+            arr = [];
+            targetMap.set(img.product_id, arr);
+          }
+          arr.push(img.image_url);
+        }
+
+        for (const row of rows) {
+          row.images = imgsByProd.get(row.id) || [];
+          const refs = [...(refImgsByProd.get(row.id) || [])];
+          if (row.ref_image_url && !refs.includes(row.ref_image_url)) {
+            refs.unshift(row.ref_image_url);
+          }
+          row.ref_images = refs;
+        }
+
         cachedSupabaseProducts = rows;
         cachedSupabaseProductsTime = Date.now();
         return rows;
